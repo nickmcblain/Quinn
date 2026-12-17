@@ -6,7 +6,7 @@ enum QuinnTokens {
     static let backgroundDark: UInt32 = 0x000000
     static let textLight: UInt32 = 0x111827
     static let textDark: UInt32 = 0xFFFFFF
-    static let secondaryTextLight: UInt32 = 0x3E4C63
+    static let secondaryTextLight: UInt32 = 0x364257
     static let secondaryTextDark: UInt32 = 0xF3F5FB
     static let mutedTextLight: UInt32 = 0x3E4C63
     static let mutedTextDark: UInt32 = 0xA3A3A8

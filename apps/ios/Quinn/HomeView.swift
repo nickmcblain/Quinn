@@ -18,6 +18,9 @@ struct HomeView: View {
     @State private var showCamera = false
     @State private var cameraMessage: String?
     @State private var loaded = false
+    @State private var showSettings: Bool
+    @State private var demoStarted = false
+    @AppStorage(themeStorageKey) private var themeRaw = AppTheme.system.rawValue
 
     init() {
         let seededNow = launchFlag("-SeedHistory")
@@ -25,6 +28,11 @@ struct HomeView: View {
         _log = State(initialValue: seededNow ? seededLog(now: Date()) : ConversationLog())
         _draft = State(initialValue: launchValue("-Draft") ?? "")
         _sidebarOpen = State(initialValue: launchFlag("-OpenSidebar"))
+        _showSettings = State(initialValue: launchFlag("-OpenSettings") || launchFlag("-DemoTheme"))
+    }
+
+    private var theme: AppTheme {
+        AppTheme(rawValue: themeRaw) ?? .system
     }
 
     var body: some View {
@@ -66,14 +74,22 @@ struct HomeView: View {
                         log = openConversation(id, log: log, now: Date())
                         save()
                         sidebarOpen = false
-                    }
+                    },
+                    onSettings: { showSettings = true }
                 )
                 .transition(reduceMotion ? .identity : .move(edge: .leading))
                 .zIndex(1)
             }
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.36), value: sidebarOpen)
-        .onAppear(perform: loadIfNeeded)
+        .preferredColorScheme(theme.scheme)
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+        }
+        .onAppear {
+            loadIfNeeded()
+            startThemeDemo()
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active, loaded else {
                 return
@@ -121,6 +137,22 @@ struct HomeView: View {
                 }
             }
         )
+    }
+
+    private func startThemeDemo() {
+        guard launchFlag("-DemoTheme"), !demoStarted else {
+            return
+        }
+        demoStarted = true
+        Task { @MainActor in
+            showSettings = true
+            try? await Task.sleep(for: .milliseconds(600))
+            themeRaw = AppTheme.light.rawValue
+            try? await Task.sleep(for: .milliseconds(800))
+            themeRaw = AppTheme.dark.rawValue
+            try? await Task.sleep(for: .milliseconds(800))
+            themeRaw = AppTheme.system.rawValue
+        }
     }
 
     private func loadIfNeeded() {
@@ -205,14 +237,11 @@ struct HomeScreen: View {
     let onToggleListening: () -> Void
     let onSend: () -> Void
 
-    @Namespace private var composerNamespace
     @ScaledMetric(relativeTo: .title) private var greetingScale: CGFloat = 1
     @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
-    @ScaledMetric(relativeTo: .title2) private var iconScale: CGFloat = 1
 
     private var greetingSize: CGFloat { greetingScale * QuinnTokens.greetingPt }
     private var bodySize: CGFloat { bodyScale * QuinnTokens.bodyPt }
-    private var iconSize: CGFloat { iconScale * QuinnTokens.iconPt }
     private var composerHeight: CGFloat { bodyScale * QuinnTokens.composerHeightPt }
     private var speaking: Bool { holdingMic || listening }
     private var hasText: Bool {
@@ -265,7 +294,7 @@ struct HomeScreen: View {
                 .padding(.horizontal, 28)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            Color.clear.frame(height: 100)
+            Color.clear.frame(height: 40)
         }
     }
 
@@ -301,15 +330,10 @@ struct HomeScreen: View {
     private var composer: some View {
         Group {
             if reduceTransparency {
-                composerBar
-                    .background(colors.pillSolid, in: Capsule())
-                    .overlay {
-                        Capsule().strokeBorder(colors.stroke, lineWidth: 1)
-                    }
+                composerStack
             } else {
-                GlassEffectContainer(spacing: 12) {
-                    composerBar
-                        .glassEffect(.regular.tint(colors.pillTint).interactive(), in: .capsule)
+                GlassEffectContainer(spacing: 8) {
+                    composerStack
                 }
             }
         }
@@ -317,85 +341,45 @@ struct HomeScreen: View {
         .padding(.bottom, 4)
     }
 
-    private var composerBar: some View {
-        HStack(spacing: 0) {
-            cameraButton
-            field
-            actionSlot
+    private var composerStack: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                cameraChip
+                speakChip
+            }
+            composerBar
+                .modifier(FieldChrome(reduceTransparency: reduceTransparency, colors: colors))
         }
-        .padding(.leading, 6)
+    }
+
+    private var composerBar: some View {
+        HStack(spacing: 8) {
+            field
+            sendButton
+                .disabled(!hasText)
+                .opacity(hasText ? 1 : 0.38)
+        }
+        .padding(.leading, 18)
         .padding(.trailing, 8)
         .frame(maxWidth: .infinity)
         .frame(height: composerHeight)
     }
 
-    private var cameraButton: some View {
+    private var cameraChip: some View {
         Button(action: onCamera) {
-            Image(systemName: "camera")
-                .font(.system(size: iconSize, weight: .regular))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
+            chipLabel(icon: "camera", title: "Camera")
+                .modifier(ChipChrome(reduceTransparency: reduceTransparency, colors: colors))
         }
         .buttonStyle(.plain)
-        .foregroundStyle(colors.text)
-        .frame(width: 52)
+        .padding(.top, 24)
+        .contentShape(Rectangle())
         .accessibilityLabel("Take a photo to check")
     }
 
-    private var field: some View {
-        TextField(
-            "",
-            text: $draft,
-            prompt: Text("Ask Quinn").foregroundColor(colors.secondaryText)
-        )
-        .font(.system(size: bodySize))
-        .foregroundStyle(colors.text)
-        .tint(colors.text)
-        .textFieldStyle(.plain)
-        .submitLabel(.send)
-        .lineLimit(1)
-        .onSubmit(onSend)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityLabel("Ask Quinn")
-    }
-
-    private var actionSlot: some View {
-        Group {
-            if hasText {
-                sendButton
-                    .glassEffectID("composer-action", in: composerNamespace)
-                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
-            } else {
-                micButton
-                    .glassEffectID("composer-action", in: composerNamespace)
-                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
-            }
-        }
-        .frame(width: 56, height: composerHeight)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: hasText)
-    }
-
-    private var sendButton: some View {
-        Button(action: onSend) {
-            Image(systemName: "arrow.up")
-                .font(.system(size: 16, weight: .bold))
-                .frame(width: 34, height: 34)
-        }
-        .buttonStyle(.glassProminent)
-        .buttonBorderShape(.circle)
-        .controlSize(.small)
-        .tint(colors.chat)
-        .fixedSize()
-        .accessibilityLabel("Send")
-    }
-
-    private var micButton: some View {
-        Image(systemName: speaking ? "mic.fill" : "mic")
-            .font(.system(size: iconSize, weight: .regular))
-            .foregroundStyle(colors.text)
-            .frame(width: 36, height: 36)
-            .glassEffect(.identity, in: .circle)
-            .frame(width: 56, height: composerHeight)
+    private var speakChip: some View {
+        chipLabel(icon: speaking ? "mic.fill" : "mic", title: "Speak")
+            .modifier(ChipChrome(reduceTransparency: reduceTransparency, colors: colors))
+            .padding(.top, 24)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -418,6 +402,49 @@ struct HomeScreen: View {
                     onToggleListening()
                 }
             }
+    }
+
+    private func chipLabel(icon: String, title: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .semibold))
+            Text(title)
+                .font(.system(size: bodySize, weight: .medium))
+        }
+        .foregroundStyle(colors.text)
+        .frame(maxWidth: .infinity)
+        .frame(height: 48)
+    }
+
+    private var field: some View {
+        TextField(
+            "",
+            text: $draft,
+            prompt: Text("Ask Quinn").foregroundColor(colors.secondaryText)
+        )
+        .font(.system(size: bodySize))
+        .foregroundStyle(colors.text)
+        .tint(colors.text)
+        .textFieldStyle(.plain)
+        .submitLabel(.send)
+        .lineLimit(1)
+        .onSubmit(onSend)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityLabel("Ask Quinn")
+    }
+
+    private var sendButton: some View {
+        Button(action: onSend) {
+            Image(systemName: "arrow.up")
+                .font(.system(size: 16, weight: .bold))
+                .frame(width: 34, height: 34)
+        }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.circle)
+        .controlSize(.small)
+        .tint(colors.chat)
+        .fixedSize()
+        .accessibilityLabel("Send")
     }
 }
 
@@ -457,6 +484,7 @@ struct Sidebar: View {
     let onClose: () -> Void
     let onNew: () -> Void
     let onOpen: (UUID) -> Void
+    let onSettings: () -> Void
 
     @ScaledMetric(relativeTo: .largeTitle) private var titleScale: CGFloat = 1
     @ScaledMetric(relativeTo: .footnote) private var sectionScale: CGFloat = 1
@@ -535,6 +563,22 @@ struct Sidebar: View {
             .padding(.trailing, 16)
             .padding(.top, 6)
         }
+        .overlay(alignment: .bottomLeading) {
+            GlassCircleButton(
+                label: "Settings",
+                reduceTransparency: reduceTransparency,
+                solid: colors.chromeSolid,
+                foreground: colors.text,
+                hitUp: true,
+                action: onSettings
+            ) {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 18, weight: .medium))
+            }
+            .fixedSize()
+            .padding(.leading, 18)
+            .padding(.bottom, 8)
+        }
         .overlay(alignment: .bottomTrailing) {
             ChatPillButton(
                 reduceTransparency: reduceTransparency,
@@ -556,6 +600,7 @@ struct GlassCircleButton<Icon: View>: View {
     var solid: Color
     var foreground: Color
     var leadingHit: Bool = false
+    var hitUp: Bool = false
     var action: () -> Void
     @ViewBuilder var icon: () -> Icon
 
@@ -565,7 +610,8 @@ struct GlassCircleButton<Icon: View>: View {
     var body: some View {
         let extra = max(0, hit - visual)
         face
-            .padding(.bottom, extra)
+            .padding(.top, hitUp ? extra : 0)
+            .padding(.bottom, hitUp ? 0 : extra)
             .padding(.trailing, leadingHit ? 0 : extra)
             .padding(.leading, leadingHit ? extra : 0)
             .contentShape(Rectangle())
@@ -657,6 +703,131 @@ struct TwoLineMark: View {
             Capsule().frame(width: lineWidth, height: lineWeight)
         }
         .accessibilityHidden(true)
+    }
+}
+
+struct FieldChrome: ViewModifier {
+    var reduceTransparency: Bool
+    var colors: QuinnPalette
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            content
+                .background(colors.pillSolid, in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(colors.stroke, lineWidth: 1)
+                }
+        } else {
+            content.glassEffect(.regular.tint(colors.pillTint).interactive(), in: .capsule)
+        }
+    }
+}
+
+struct ChipChrome: ViewModifier {
+    var reduceTransparency: Bool
+    var colors: QuinnPalette
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            content
+                .background(colors.chromeSolid, in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(colors.stroke, lineWidth: 1)
+                }
+        } else {
+            content.glassEffect(.regular.interactive(), in: .capsule)
+        }
+    }
+}
+
+let themeStorageKey = "theme"
+
+enum AppTheme: String {
+    case light
+    case dark
+    case system
+
+    var title: String {
+        switch self {
+        case .light: "Light"
+        case .dark: "Dark"
+        case .system: "System"
+        }
+    }
+
+    var scheme: ColorScheme? {
+        switch self {
+        case .light: .light
+        case .dark: .dark
+        case .system: nil
+        }
+    }
+
+    static let choices: [AppTheme] = [.light, .dark, .system]
+}
+
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage(themeStorageKey) private var themeRaw = AppTheme.system.rawValue
+
+    private var chosen: AppTheme {
+        AppTheme(rawValue: themeRaw) ?? .system
+    }
+
+    var body: some View {
+        let colors = palette(for: chosen.scheme ?? scheme)
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Theme")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(colors.mutedText)
+                    .padding(.horizontal, 22)
+                    .padding(.top, 12)
+                    .padding(.bottom, 4)
+                    .accessibilityAddTraits(.isHeader)
+
+                ForEach(AppTheme.choices, id: \.rawValue) { choice in
+                    Button {
+                        themeRaw = choice.rawValue
+                    } label: {
+                        HStack {
+                            Text(choice.title)
+                                .font(.system(size: 17))
+                                .foregroundStyle(colors.text)
+                            Spacer(minLength: 12)
+                            if themeRaw == choice.rawValue {
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundStyle(colors.text)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+                        .padding(.horizontal, 22)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAddTraits(themeRaw == choice.rawValue ? .isSelected : [])
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(colors.background)
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .preferredColorScheme(chosen.scheme)
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(colors.background)
     }
 }
 
