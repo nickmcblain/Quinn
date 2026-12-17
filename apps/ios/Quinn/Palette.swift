@@ -5,18 +5,10 @@ import SwiftUI
 struct QuinnPalette {
     let background: Color
     let text: Color
-    let holdToTalk: Color
-    let showMeSomething: Color
-    let typeAQuestion: Color
-    let buttonLabel: Color
-    let holdToTalkSkirt: Color
-    let showMeSomethingSkirt: Color
-    let typeAQuestionSkirt: Color
-    let holdToTalkHighlight: Color
-    let showMeSomethingHighlight: Color
-    let typeAQuestionHighlight: Color
-    let listeningLight: Color
-    let shadow: Color
+    let secondaryText: Color
+    let glow: Color
+    let pillFill: Color
+    let pillStroke: Color
 }
 
 func color(hex: UInt32) -> Color {
@@ -31,23 +23,11 @@ func palette(for scheme: ColorScheme) -> QuinnPalette {
     return QuinnPalette(
         background: color(hex: dark ? QuinnTokens.backgroundDark : QuinnTokens.backgroundLight),
         text: color(hex: dark ? QuinnTokens.textDark : QuinnTokens.textLight),
-        holdToTalk: color(hex: QuinnTokens.holdToTalk),
-        showMeSomething: color(hex: QuinnTokens.showMeSomething),
-        typeAQuestion: color(hex: QuinnTokens.typeAQuestion),
-        buttonLabel: color(hex: QuinnTokens.buttonLabel),
-        holdToTalkSkirt: color(hex: QuinnTokens.holdToTalkSkirt),
-        showMeSomethingSkirt: color(hex: QuinnTokens.showMeSomethingSkirt),
-        typeAQuestionSkirt: color(hex: QuinnTokens.typeAQuestionSkirt),
-        holdToTalkHighlight: color(hex: QuinnTokens.holdToTalkHighlight),
-        showMeSomethingHighlight: color(hex: QuinnTokens.showMeSomethingHighlight),
-        typeAQuestionHighlight: color(hex: QuinnTokens.typeAQuestionHighlight),
-        listeningLight: color(hex: QuinnTokens.listeningLight),
-        shadow: color(hex: QuinnTokens.shadow)
+        secondaryText: color(hex: dark ? QuinnTokens.secondaryTextDark : QuinnTokens.secondaryTextLight),
+        glow: color(hex: dark ? QuinnTokens.glowDark : QuinnTokens.glowLight),
+        pillFill: color(hex: dark ? QuinnTokens.pillFillDark : QuinnTokens.pillFillLight),
+        pillStroke: color(hex: dark ? QuinnTokens.pillStrokeDark : QuinnTokens.pillStrokeLight)
     )
-}
-
-func buttonHeight(_ available: Double, fraction: Double) -> Double {
-    max(available * fraction, QuinnTokens.minTouchTargetPt)
 }
 
 struct ScaledBody: ViewModifier {

@@ -21,6 +21,7 @@ targets:
     info:
       properties:
         CFBundleDisplayName: Quinn
+        NSCameraUsageDescription: Quinn opens the camera so you can show something you want checked.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

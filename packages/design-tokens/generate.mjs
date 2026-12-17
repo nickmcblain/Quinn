@@ -14,39 +14,25 @@ const colorKeys = [
   "backgroundDark",
   "textLight",
   "textDark",
-  "holdToTalk",
-  "showMeSomething",
-  "typeAQuestion",
-  "buttonLabel",
-  "holdToTalkSkirt",
-  "showMeSomethingSkirt",
-  "typeAQuestionSkirt",
-  "holdToTalkHighlight",
-  "showMeSomethingHighlight",
-  "typeAQuestionHighlight",
-  "listeningLight",
-  "shadow",
+  "secondaryTextLight",
+  "secondaryTextDark",
+  "glowLight",
+  "glowDark",
+  "pillFillLight",
+  "pillFillDark",
+  "pillStrokeLight",
+  "pillStrokeDark",
 ];
 
 const sizeKeys = [
-  "holdToTalkHeightFraction",
-  "showMeSomethingHeightFraction",
-  "typeAQuestionHeightFraction",
   "spacingPt",
   "minTouchTargetPt",
   "bodyTextMinPt",
   "bodyTextMaxPt",
-  "cornerRadiusPt",
-  "skirtDepthPt",
-  "pressTravelPt",
-  "shadowOffsetYPt",
-  "shadowBlurPt",
-  "shadowOpacity",
-  "pressedShadowOffsetYPt",
-  "pressedShadowBlurPt",
-  "pressedShadowOpacity",
-  "listeningLightPt",
-  "listeningGlowPt",
+  "pillRadiusPt",
+  "iconPt",
+  "pillFillOpacity",
+  "glowOpacity",
 ];
 
 function hexDigits(value, key) {
@@ -93,65 +79,33 @@ const swiftPath = resolve(repoRoot, "apps/ios/Quinn/GeneratedTokens.swift");
 mkdirSync(dirname(swiftPath), { recursive: true });
 writeFileSync(swiftPath, swiftLines.join("\n"));
 
-function keyMarkup({ label, role, fill, skirt, highlight, fraction, pressed = false }) {
-  const height = Math.max(844 * fraction, sizes.minTouchTargetPt);
-  const pressedClass = pressed ? " is-pressed" : "";
-  const lamp =
-    role === "talk"
-      ? `<span class="lamp"></span><span class="label-down">Listening</span>`
-      : "";
-  const restClass = "label-rest";
-  return `        <div class="key ${role}${pressedClass}" style="height:${height}px;--fill:#${fill};--skirt:#${skirt};--highlight:#${highlight}">
-          <div class="skirt"></div>
-          <div class="face">
-            ${lamp}
-            <span class="${restClass}">${label}</span>
-          </div>
-        </div>`;
+function icon(name) {
+  const common = `viewBox="0 0 24 24" width="${sizes.iconPt}" height="${sizes.iconPt}" aria-hidden="true"`;
+  if (name === "menu") {
+    return `<svg ${common}><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+  }
+  if (name === "camera") {
+    return `<svg ${common}><path d="M4 8h3l1.5-2h7L17 8h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="13" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`;
+  }
+  if (name === "mic") {
+    return `<svg ${common}><rect x="9" y="3" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3M8 20h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+  }
+  return `<svg ${common}><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 }
 
 function previewHtml(mode) {
   const dark = mode === "dark";
   const background = `#${dark ? colors.backgroundDark : colors.backgroundLight}`;
   const text = `#${dark ? colors.textDark : colors.textLight}`;
-  const resting = [
-    keyMarkup({
-      label: "Hold to Talk",
-      role: "talk",
-      fill: colors.holdToTalk,
-      skirt: colors.holdToTalkSkirt,
-      highlight: colors.holdToTalkHighlight,
-      fraction: sizes.holdToTalkHeightFraction,
-    }),
-    keyMarkup({
-      label: "Show Me Something",
-      role: "plain",
-      fill: colors.showMeSomething,
-      skirt: colors.showMeSomethingSkirt,
-      highlight: colors.showMeSomethingHighlight,
-      fraction: sizes.showMeSomethingHeightFraction,
-    }),
-    keyMarkup({
-      label: "Type a Question",
-      role: "plain",
-      fill: colors.typeAQuestion,
-      skirt: colors.typeAQuestionSkirt,
-      highlight: colors.typeAQuestionHighlight,
-      fraction: sizes.typeAQuestionHeightFraction,
-    }),
-  ].join("\n");
-  const pressed = keyMarkup({
-    label: "Hold to Talk",
-    role: "talk",
-    fill: colors.holdToTalk,
-    skirt: colors.holdToTalkSkirt,
-    highlight: colors.holdToTalkHighlight,
-    fraction: sizes.holdToTalkHeightFraction,
-    pressed: true,
-  });
-  const shadow = rgba(colors.shadow, sizes.shadowOpacity);
-  const pressedShadow = rgba(colors.shadow, sizes.pressedShadowOpacity);
-  const remainingLip = Math.max(0, sizes.skirtDepthPt - sizes.pressTravelPt);
+  const secondary = `#${dark ? colors.secondaryTextDark : colors.secondaryTextLight}`;
+  const glow = rgba(dark ? colors.glowDark : colors.glowLight, sizes.glowOpacity);
+  const glowClear = rgba(dark ? colors.glowDark : colors.glowLight, 0);
+  const pill = rgba(dark ? colors.pillFillDark : colors.pillFillLight, sizes.pillFillOpacity);
+  const stroke = `#${dark ? colors.pillStrokeDark : colors.pillStrokeLight}`;
+  const target = sizes.minTouchTargetPt;
+  const type = sizes.bodyTextMinPt;
+  const gap = sizes.spacingPt;
+  const radius = sizes.pillRadiusPt;
 
   return `<!DOCTYPE html>
 <html lang="en-GB">
@@ -159,19 +113,6 @@ function previewHtml(mode) {
   <meta charset="utf-8">
   <title>Token preview, not the iOS app (${mode})</title>
   <style>
-    :root {
-      --radius: ${sizes.cornerRadiusPt}px;
-      --skirt-depth: ${sizes.skirtDepthPt}px;
-      --pressed-lip: ${remainingLip}px;
-      --shadow: 0 ${sizes.shadowOffsetYPt}px ${sizes.shadowBlurPt}px ${shadow};
-      --shadow-pressed: 0 ${sizes.pressedShadowOffsetYPt}px ${sizes.pressedShadowBlurPt}px ${pressedShadow};
-      --label: #${colors.buttonLabel};
-      --type: ${sizes.bodyTextMinPt}px;
-      --gap: ${sizes.spacingPt}px;
-      --lamp: #${colors.listeningLight};
-      --lamp-size: ${sizes.listeningLightPt}px;
-      --lamp-glow: ${sizes.listeningGlowPt}px;
-    }
     body {
       margin: 0;
       background: #d6d3d1;
@@ -202,92 +143,111 @@ function previewHtml(mode) {
       font-size: 18px;
       line-height: 24px;
     }
-    .phone, .stage {
+    .phone {
+      position: relative;
       width: 390px;
-      background: ${background};
-      color: ${text};
+      height: 844px;
       box-sizing: border-box;
-      padding: var(--gap);
+      overflow: hidden;
+      color: ${text};
+      background: ${background};
       outline: 1px solid #111827;
     }
-    .phone { height: 844px; }
-    .stack {
+    .phone.home {
+      background:
+        radial-gradient(90% 46% at 50% 100%, ${glow} 0%, ${glowClear} 72%),
+        ${background};
+    }
+    .icon {
+      width: ${target}px;
+      height: ${target}px;
       display: flex;
-      flex-direction: column;
-      gap: var(--gap);
-    }
-    .key {
-      position: relative;
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      user-select: none;
-    }
-    .skirt, .face {
-      position: absolute;
-      left: 0;
-      right: 0;
-      border-radius: var(--radius);
-    }
-    .skirt {
-      top: 0;
-      bottom: 0;
-      background: var(--skirt);
-    }
-    .face {
-      top: 0;
-      bottom: var(--skirt-depth);
-      display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      padding: 0 var(--gap);
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+    }
+    .menu { position: absolute; top: 8px; left: 4px; }
+    .close { position: absolute; top: 8px; right: 4px; }
+    .greeting {
+      position: absolute;
+      left: ${gap}px;
+      right: ${gap}px;
+      top: 50%;
+      margin: 0;
+      transform: translateY(-50%);
       text-align: center;
-      color: var(--label);
-      font-size: var(--type);
-      font-weight: 600;
-      background: linear-gradient(180deg, var(--highlight) 0%, var(--fill) 42%);
-      transition: bottom 160ms ease, background 160ms ease;
+      font-size: ${type}px;
+      line-height: 1.25;
     }
-    .lamp, .label-down { display: none; }
-    .lamp {
-      width: var(--lamp-size);
-      height: var(--lamp-size);
-      border-radius: 50%;
-      background: var(--lamp);
-      box-shadow: 0 0 var(--lamp-glow) var(--lamp);
+    .pill {
+      position: absolute;
+      left: ${gap}px;
+      right: ${gap}px;
+      bottom: ${gap}px;
+      height: ${target}px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      border-radius: ${radius}px;
+      box-shadow: inset 0 0 0 1px ${stroke};
+      background: ${pill};
     }
-    .key:active, .key.is-pressed { box-shadow: var(--shadow-pressed); }
-    .key:active .face, .key.is-pressed .face { bottom: var(--pressed-lip); }
-    .key.talk:active .lamp, .key.talk.is-pressed .lamp,
-    .key.talk:active .label-down, .key.talk.is-pressed .label-down { display: block; }
-    .key.talk:active .label-rest, .key.talk.is-pressed .label-rest { display: none; }
-    @media (prefers-reduced-motion: reduce) {
-      .face { transition: none; }
-      .key:active .face, .key.is-pressed .face {
-        bottom: var(--skirt-depth);
-        background: var(--skirt);
-      }
+    .placeholder {
+      flex: 1;
+      font-size: ${type}px;
+      color: ${secondary};
+    }
+    .rows {
+      position: absolute;
+      top: ${8 + target}px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-height: ${target}px;
+      box-sizing: border-box;
+      padding: 0 24px;
+      border: 0;
+      background: transparent;
+      color: ${text};
+      font-size: ${type}px;
+      text-align: left;
     }
   </style>
 </head>
 <body>
   <p class="banner">Token preview — not the iOS app (${mode})</p>
-  <p class="note">Raised keys from packages/design-tokens/tokens.json. This is not the SwiftUI app. Click a resting key to sink it. Body text is ${sizes.bodyTextMinPt}px here. The app scales that size with the system setting, up to ${sizes.bodyTextMaxPt}pt.</p>
+  <p class="note">Home screen and past conversations from packages/design-tokens/tokens.json. This is not the SwiftUI app. Body text is ${type}px here. The app scales that size with the system setting, up to ${sizes.bodyTextMaxPt}pt. Menu, camera, mic and each past conversation are ${target}px targets. The greeting follows the clock in the app.</p>
   <div class="columns">
     <section>
-      <h2>Resting</h2>
-      <div class="phone">
-        <div class="stack">
-${resting}
+      <h2>Home — token preview, not the iOS app</h2>
+      <div class="phone home">
+        <button class="icon menu" type="button" aria-label="Menu">${icon("menu")}</button>
+        <p class="greeting">Good afternoon</p>
+        <div class="pill">
+          <button class="icon" type="button" aria-label="Take a photo to check">${icon("camera")}</button>
+          <span class="placeholder">Ask Quinn</span>
+          <button class="icon" type="button" aria-label="Speak your question">${icon("mic")}</button>
         </div>
       </div>
     </section>
     <section>
-      <h2>Pressed Hold to Talk — token preview, not the iOS app</h2>
-      <div class="stage">
-        <div class="stack">
-${pressed}
+      <h2>Past conversations — token preview, not the iOS app</h2>
+      <div class="phone">
+        <button class="icon close" type="button" aria-label="Close">${icon("close")}</button>
+        <div class="rows">
+          <button class="row" type="button">New chat</button>
+          <button class="row" type="button">Is this text a scam</button>
+          <button class="row" type="button">Photo to check</button>
+          <button class="row" type="button">A call about my bank</button>
         </div>
       </div>
     </section>
