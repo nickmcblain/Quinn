@@ -9,6 +9,14 @@ struct QuinnPalette {
     let showMeSomething: Color
     let typeAQuestion: Color
     let buttonLabel: Color
+    let holdToTalkSkirt: Color
+    let showMeSomethingSkirt: Color
+    let typeAQuestionSkirt: Color
+    let holdToTalkHighlight: Color
+    let showMeSomethingHighlight: Color
+    let typeAQuestionHighlight: Color
+    let listeningLight: Color
+    let shadow: Color
 }
 
 func color(hex: UInt32) -> Color {
@@ -26,7 +34,15 @@ func palette(for scheme: ColorScheme) -> QuinnPalette {
         holdToTalk: color(hex: QuinnTokens.holdToTalk),
         showMeSomething: color(hex: QuinnTokens.showMeSomething),
         typeAQuestion: color(hex: QuinnTokens.typeAQuestion),
-        buttonLabel: color(hex: QuinnTokens.buttonLabel)
+        buttonLabel: color(hex: QuinnTokens.buttonLabel),
+        holdToTalkSkirt: color(hex: QuinnTokens.holdToTalkSkirt),
+        showMeSomethingSkirt: color(hex: QuinnTokens.showMeSomethingSkirt),
+        typeAQuestionSkirt: color(hex: QuinnTokens.typeAQuestionSkirt),
+        holdToTalkHighlight: color(hex: QuinnTokens.holdToTalkHighlight),
+        showMeSomethingHighlight: color(hex: QuinnTokens.showMeSomethingHighlight),
+        typeAQuestionHighlight: color(hex: QuinnTokens.typeAQuestionHighlight),
+        listeningLight: color(hex: QuinnTokens.listeningLight),
+        shadow: color(hex: QuinnTokens.shadow)
     )
 }
 

@@ -4,6 +4,19 @@
   <meta charset="utf-8">
   <title>Token preview, not the iOS app (dark)</title>
   <style>
+    :root {
+      --radius: 20px;
+      --skirt-depth: 7px;
+      --pressed-lip: 0px;
+      --shadow: 0 4px 8px rgba(11, 15, 25, 0.28);
+      --shadow-pressed: 0 1px 2px rgba(11, 15, 25, 0.14);
+      --label: #FFFFFF;
+      --type: 20px;
+      --gap: 16px;
+      --lamp: #F0C14B;
+      --lamp-size: 16px;
+      --lamp-glow: 8px;
+    }
     body {
       margin: 0;
       background: #d6d3d1;
@@ -11,51 +24,144 @@
       font-family: -apple-system, "Segoe UI", sans-serif;
     }
     .banner {
+      margin: 0;
       padding: 20px 24px 8px;
       font-size: 22px;
       font-weight: 700;
     }
     .note {
+      margin: 0;
       padding: 0 24px 16px;
       font-size: 16px;
-      max-width: 640px;
+      max-width: 860px;
     }
-    .phone {
+    .columns {
+      display: flex;
+      align-items: flex-start;
+      gap: 28px;
+      padding: 0 24px 32px;
+    }
+    .columns section { width: 390px; }
+    h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      line-height: 24px;
+    }
+    .phone, .stage {
       width: 390px;
-      height: 844px;
-      margin: 0 24px 24px;
       background: #0B0F19;
       color: #FFFFFF;
       box-sizing: border-box;
-      padding: 16px;
+      padding: var(--gap);
       outline: 1px solid #111827;
     }
+    .phone { height: 844px; }
     .stack {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: var(--gap);
     }
-    .action {
+    .key {
+      position: relative;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      user-select: none;
+    }
+    .skirt, .face {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-radius: var(--radius);
+    }
+    .skirt {
+      top: 0;
+      bottom: 0;
+      background: var(--skirt);
+    }
+    .face {
+      top: 0;
+      bottom: var(--skirt-depth);
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 10px;
+      padding: 0 var(--gap);
       text-align: center;
-      color: #FFFFFF;
-      font-size: 20px;
+      color: var(--label);
+      font-size: var(--type);
       font-weight: 600;
-      padding: 0 16px;
+      background: linear-gradient(180deg, var(--highlight) 0%, var(--fill) 42%);
+      transition: bottom 160ms ease, background 160ms ease;
+    }
+    .lamp, .label-down { display: none; }
+    .lamp {
+      width: var(--lamp-size);
+      height: var(--lamp-size);
+      border-radius: 50%;
+      background: var(--lamp);
+      box-shadow: 0 0 var(--lamp-glow) var(--lamp);
+    }
+    .key:active, .key.is-pressed { box-shadow: var(--shadow-pressed); }
+    .key:active .face, .key.is-pressed .face { bottom: var(--pressed-lip); }
+    .key.talk:active .lamp, .key.talk.is-pressed .lamp,
+    .key.talk:active .label-down, .key.talk.is-pressed .label-down { display: block; }
+    .key.talk:active .label-rest, .key.talk.is-pressed .label-rest { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .face { transition: none; }
+      .key:active .face, .key.is-pressed .face {
+        bottom: var(--skirt-depth);
+        background: var(--skirt);
+      }
     }
   </style>
 </head>
 <body>
   <p class="banner">Token preview — not the iOS app (dark)</p>
-  <p class="note">Colours, type size and spacing are read from packages/design-tokens/tokens.json. This is a static picture of the home screen. It is not the SwiftUI app. Body text is 20px here. The app scales that size with the system setting, up to 36pt.</p>
-  <div class="phone">
-    <div class="stack">
-      <div class="action" style="height:337.6px;background:#065F46">Hold to Talk</div>
-      <div class="action" style="height:211px;background:#1E3A8A">Show Me Something</div>
-      <div class="action" style="height:126.6px;background:#334155">Type a Question</div>
-    </div>
+  <p class="note">Raised keys from packages/design-tokens/tokens.json. This is not the SwiftUI app. Click a resting key to sink it. Body text is 20px here. The app scales that size with the system setting, up to 36pt.</p>
+  <div class="columns">
+    <section>
+      <h2>Resting</h2>
+      <div class="phone">
+        <div class="stack">
+        <div class="key talk" style="height:337.6px;--fill:#065F46;--skirt:#033426;--highlight:#10654D">
+          <div class="skirt"></div>
+          <div class="face">
+            <span class="lamp"></span><span class="label-down">Listening</span>
+            <span class="label-rest">Hold to Talk</span>
+          </div>
+        </div>
+        <div class="key plain" style="height:211px;--fill:#1E3A8A;--skirt:#10204C;--highlight:#3D559A">
+          <div class="skirt"></div>
+          <div class="face">
+            
+            <span class="label-rest">Show Me Something</span>
+          </div>
+        </div>
+        <div class="key plain" style="height:126.6px;--fill:#334155;--skirt:#1C242F;--highlight:#4E5A6B">
+          <div class="skirt"></div>
+          <div class="face">
+            
+            <span class="label-rest">Type a Question</span>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>Pressed Hold to Talk — token preview, not the iOS app</h2>
+      <div class="stage">
+        <div class="stack">
+        <div class="key talk is-pressed" style="height:337.6px;--fill:#065F46;--skirt:#033426;--highlight:#10654D">
+          <div class="skirt"></div>
+          <div class="face">
+            <span class="lamp"></span><span class="label-down">Listening</span>
+            <span class="label-rest">Hold to Talk</span>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
   </div>
 </body>
 </html>

@@ -11,24 +11,25 @@ struct HomeView: View {
             GeometryReader { geo in
                 let spacing = QuinnTokens.spacingPt
                 VStack(spacing: spacing) {
-                    homeLink(
-                        title: "Hold to Talk",
-                        message: "Holding to talk is not ready yet.",
-                        fill: colors.holdToTalk,
-                        height: buttonHeight(geo.size.height, fraction: QuinnTokens.holdToTalkHeightFraction),
-                        colors: colors
+                    TalkKey(
+                        colors: colors,
+                        height: buttonHeight(geo.size.height, fraction: QuinnTokens.holdToTalkHeightFraction)
                     )
-                    homeLink(
+                    pageKey(
                         title: "Show Me Something",
                         message: "There is nothing to show yet.",
                         fill: colors.showMeSomething,
+                        skirt: colors.showMeSomethingSkirt,
+                        highlight: colors.showMeSomethingHighlight,
                         height: buttonHeight(geo.size.height, fraction: QuinnTokens.showMeSomethingHeightFraction),
                         colors: colors
                     )
-                    homeLink(
+                    pageKey(
                         title: "Type a Question",
                         message: "Typing a question is not ready yet.",
                         fill: colors.typeAQuestion,
+                        skirt: colors.typeAQuestionSkirt,
+                        highlight: colors.typeAQuestionHighlight,
                         height: buttonHeight(geo.size.height, fraction: QuinnTokens.typeAQuestionHeightFraction),
                         colors: colors
                     )
@@ -42,28 +43,87 @@ struct HomeView: View {
         }
     }
 
-    private func homeLink(
+    private func pageKey(
         title: String,
         message: String,
         fill: Color,
+        skirt: Color,
+        highlight: Color,
         height: Double,
         colors: QuinnPalette
     ) -> some View {
         NavigationLink {
             PlaceholderView(title: title, message: message)
         } label: {
-            Text(title)
-                .modifier(ScaledBody(weight: .semibold))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(colors.buttonLabel)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, QuinnTokens.spacingPt)
-                .background(fill)
+            Color.clear
         }
-        .buttonStyle(.plain)
+        .buttonStyle(
+            RaisedKeyStyle(
+                title: title,
+                fill: fill,
+                skirt: skirt,
+                highlight: highlight,
+                label: colors.buttonLabel,
+                height: height
+            )
+        )
+        .accessibilityLabel(title)
+    }
+}
+
+/// Intercom-style key. Stays down while a finger is on it. VoiceOver uses the actions instead of a hold.
+struct TalkKey: View {
+    let colors: QuinnPalette
+    let height: Double
+    @State private var holding = false
+    @State private var listening = false
+
+    var body: some View {
+        let down = holding || listening
+        RaisedKey(
+            title: "Hold to Talk",
+            pressedTitle: "Listening",
+            fill: colors.holdToTalk,
+            skirt: colors.holdToTalkSkirt,
+            highlight: colors.holdToTalkHighlight,
+            label: colors.buttonLabel,
+            showsListeningLight: true,
+            pressed: down
+        )
         .frame(maxWidth: .infinity)
         .frame(minHeight: QuinnTokens.minTouchTargetPt)
         .frame(height: height)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    if !holding {
+                        holding = true
+                        playKeyHaptic()
+                    }
+                }
+                .onEnded { _ in
+                    holding = false
+                }
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(down ? "Listening" : "Hold to Talk")
+        .accessibilityHint("Press and hold. Double tap to start or stop.")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction {
+            listening.toggle()
+            if listening {
+                playKeyHaptic()
+            }
+        }
+        .accessibilityAction(named: Text("Start listening")) {
+            if !listening {
+                playKeyHaptic()
+            }
+            listening = true
+        }
+        .accessibilityAction(named: Text("Stop listening")) {
+            listening = false
+        }
     }
 }
 

@@ -6,7 +6,7 @@ This is the first skeleton. There is no sign-in, and the phone app does not talk
 
 ## What is here
 
-- `apps/ios` — SwiftUI shell. Three buttons on the home screen, then a placeholder page.
+- `apps/ios` — SwiftUI shell. Three raised keys on the home screen. Hold to Talk stays down while a finger is on it. The other two open a placeholder page.
 - `apps/api` — Cloudflare Worker stub. `POST /v1/ask` checks the question, counts it against 35 a day for each device, and returns a stand-in spoken reply. It does not call out to another service.
 - `packages/design-tokens` — the colours and sizes, and the script that writes the Swift constants.
 - `packages/prompts` — wording for a later scam page. Forward suspicious texts to 7726. Call 159 for your bank.
@@ -37,7 +37,7 @@ Do not deploy the worker from this skeleton. The KV id in `apps/api/wrangler.jso
 
 ## Previews
 
-`docs/token-preview-light.html` and `docs/token-preview-dark.html` are static pictures of the home screen colours. They are not the iOS app. Regenerate them with `npm run generate`.
+`docs/token-preview-light.html` and `docs/token-preview-dark.html` show the raised keys at rest, and Hold to Talk held down. They are not the iOS app. Regenerate them with `npm run generate`.
 
 ## Licence
 
