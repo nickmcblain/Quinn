@@ -2,7 +2,7 @@ name: Quinn
 options:
   bundleIdPrefix: uk.quinn
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "26.0"
   createIntermediateGroups: true
 settings:
   SWIFT_VERSION: "5.9"
@@ -18,14 +18,14 @@ targets:
       CURRENT_PROJECT_VERSION: "1"
       TARGETED_DEVICE_FAMILY: "1"
       SWIFT_VERSION: "5.9"
-    info:
-      properties:
-        CFBundleDisplayName: Quinn
-        NSCameraUsageDescription: Quinn opens the camera so you can show something you want checked.
-        UILaunchScreen: {}
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
-        ITSAppUsesNonExemptEncryption: false
+      IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_FILE: Quinn/Info.plist
+      INFOPLIST_KEY_CFBundleDisplayName: Quinn
+      INFOPLIST_KEY_NSCameraUsageDescription: Quinn opens the camera so you can show something you want checked.
+      INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+      INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+      ASSETCATALOG_COMPILER_APPICON_NAME: ""
 schemes:
   Quinn:
     build:

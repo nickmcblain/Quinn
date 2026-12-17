@@ -9,14 +9,23 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    @State private var log = ConversationLog()
-    @State private var draft = ""
-    @State private var sidebarOpen = false
+    @State private var log: ConversationLog
+    @State private var draft: String
+    @State private var sidebarOpen: Bool
+    @State private var seeded: Bool
     @State private var holdingMic = false
     @State private var listening = false
     @State private var showCamera = false
     @State private var cameraMessage: String?
     @State private var loaded = false
+
+    init() {
+        let seededNow = launchFlag("-SeedHistory")
+        _seeded = State(initialValue: seededNow)
+        _log = State(initialValue: seededNow ? seededLog(now: Date()) : ConversationLog())
+        _draft = State(initialValue: launchValue("-Draft") ?? "")
+        _sidebarOpen = State(initialValue: launchFlag("-OpenSidebar"))
+    }
 
     var body: some View {
         let colors = palette(for: scheme)
@@ -27,6 +36,7 @@ struct HomeView: View {
                 draft: $draft,
                 holdingMic: holdingMic,
                 listening: listening,
+                reduceMotion: reduceMotion,
                 reduceTransparency: reduceTransparency,
                 onMenu: { sidebarOpen = true },
                 onCamera: openCamera,
@@ -36,13 +46,19 @@ struct HomeView: View {
                 onSend: sendDraft
             )
             .accessibilityHidden(sidebarOpen)
+            .allowsHitTesting(!sidebarOpen)
+
             if sidebarOpen {
-                HistoryPanel(
+                Sidebar(
                     colors: colors,
                     conversations: newestFirst(log.conversations),
+                    reduceTransparency: reduceTransparency,
                     onClose: { sidebarOpen = false },
                     onNew: {
                         log = startFresh(log)
+                        draft = ""
+                        holdingMic = false
+                        listening = false
                         save()
                         sidebarOpen = false
                     },
@@ -53,11 +69,12 @@ struct HomeView: View {
                     }
                 )
                 .transition(reduceMotion ? .identity : .move(edge: .leading))
+                .zIndex(1)
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: sidebarOpen)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.36), value: sidebarOpen)
         .onAppear(perform: loadIfNeeded)
-        .onChange(of: scenePhase) { phase in
+        .onChange(of: scenePhase) { _, phase in
             guard phase == .active, loaded else {
                 return
             }
@@ -66,6 +83,21 @@ struct HomeView: View {
                 log = retired
                 save()
             }
+        }
+        .onChange(of: draft) { _, _ in
+            if !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                holdingMic = false
+                listening = false
+            }
+        }
+        .task {
+            guard launchFlag("-DemoDrawer"), !sidebarOpen else {
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(650))
+            sidebarOpen = true
+            try? await Task.sleep(for: .milliseconds(1400))
+            sidebarOpen = false
         }
         .fullScreenCover(isPresented: $showCamera) {
             CameraCapture { tookPhoto in
@@ -96,6 +128,9 @@ struct HomeView: View {
             return
         }
         loaded = true
+        guard !seeded else {
+            return
+        }
         log = retireIfIdle(
             loadConversationLog(from: conversationLogURL()),
             now: Date(),
@@ -105,6 +140,9 @@ struct HomeView: View {
     }
 
     private func save() {
+        guard !seeded else {
+            return
+        }
         saveConversationLog(log, to: conversationLogURL())
     }
 
@@ -158,6 +196,7 @@ struct HomeScreen: View {
     @Binding var draft: String
     let holdingMic: Bool
     let listening: Bool
+    let reduceMotion: Bool
     let reduceTransparency: Bool
     let onMenu: () -> Void
     let onCamera: () -> Void
@@ -166,101 +205,197 @@ struct HomeScreen: View {
     let onToggleListening: () -> Void
     let onSend: () -> Void
 
+    @Namespace private var composerNamespace
+    @ScaledMetric(relativeTo: .title) private var greetingScale: CGFloat = 1
+    @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
+    @ScaledMetric(relativeTo: .title2) private var iconScale: CGFloat = 1
+
+    private var greetingSize: CGFloat { greetingScale * QuinnTokens.greetingPt }
+    private var bodySize: CGFloat { bodyScale * QuinnTokens.bodyPt }
+    private var iconSize: CGFloat { iconScale * QuinnTokens.iconPt }
+    private var composerHeight: CGFloat { bodyScale * QuinnTokens.composerHeightPt }
     private var speaking: Bool { holdingMic || listening }
-    private var target: CGFloat { CGFloat(QuinnTokens.minTouchTargetPt) }
+    private var hasText: Bool {
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     var body: some View {
         ZStack {
             colors.background.ignoresSafeArea()
-            RadialGradient(
-                colors: [
-                    colors.glow.opacity(QuinnTokens.glowOpacity),
-                    colors.glow.opacity(0),
-                ],
-                center: .bottom,
-                startRadius: 0,
-                endRadius: 520
-            )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-
+            HomeGlow(colors: colors).ignoresSafeArea()
             VStack(spacing: 0) {
-                HStack {
-                    iconButton("line.3.horizontal", label: "Menu", action: onMenu)
-                    Spacer(minLength: 0)
-                }
-                .padding(.leading, 4)
-
                 if messages.isEmpty {
-                    Text(greeting(at: Date()))
-                        .modifier(ScaledBody())
-                        .foregroundStyle(colors.text)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .padding(.horizontal, QuinnTokens.spacingPt)
+                    welcome
                 } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: QuinnTokens.spacingPt) {
-                            ForEach(messages) { line in
-                                Text(line.text)
-                                    .modifier(ScaledBody(weight: line.fromQuinn ? .regular : .semibold))
-                                    .foregroundStyle(colors.text)
-                                    .frame(
-                                        maxWidth: .infinity,
-                                        alignment: line.fromQuinn ? .leading : .trailing
-                                    )
-                                    .accessibilityLabel(line.fromQuinn ? "Quinn. \(line.text)" : "You. \(line.text)")
-                            }
-                        }
-                        .padding(QuinnTokens.spacingPt)
-                    }
+                    transcript
                 }
-
-                pill
-                    .padding(.horizontal, QuinnTokens.spacingPt)
-                    .padding(.bottom, QuinnTokens.spacingPt)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .bottom, spacing: 8) {
+                composer
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    private var pillFill: Color {
-        reduceTransparency ? colors.pillFill : colors.pillFill.opacity(QuinnTokens.pillFillOpacity)
-    }
-
-    private var pill: some View {
-        HStack(spacing: 0) {
-            iconButton("camera", label: "Take a photo to check", action: onCamera)
-            TextField(
-                "",
-                text: $draft,
-                prompt: Text(speaking ? "Listening" : "Ask Quinn")
-                    .foregroundColor(colors.secondaryText)
-            )
-            .textFieldStyle(.plain)
-            .modifier(ScaledBody())
-            .foregroundStyle(colors.text)
-            .submitLabel(.send)
-            .onSubmit(onSend)
-            .frame(maxWidth: .infinity, minHeight: target)
-            .accessibilityLabel("Ask Quinn")
-            .accessibilityValue(speaking ? "Listening" : "")
-            mic
+        .overlay(alignment: .topLeading) {
+            GlassCircleButton(
+                label: "Menu",
+                reduceTransparency: reduceTransparency,
+                solid: colors.chromeSolid,
+                foreground: colors.text,
+                action: onMenu
+            ) {
+                TwoLineMark()
+            }
+            .fixedSize()
+            .padding(.leading, 16)
+            .padding(.top, 0)
         }
-        .frame(minHeight: target)
-        .background(pillFill)
-        .clipShape(RoundedRectangle(cornerRadius: CGFloat(QuinnTokens.pillRadiusPt), style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: CGFloat(QuinnTokens.pillRadiusPt), style: .continuous)
-                .strokeBorder(colors.pillStroke, lineWidth: 1)
-        )
     }
 
-    private var mic: some View {
-        Image(systemName: speaking ? "mic.fill" : "mic")
-            .font(.system(size: CGFloat(QuinnTokens.iconPt), weight: .medium))
+    private var welcome: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            Text(greeting(at: Date()))
+                .font(.system(size: greetingSize, weight: .regular))
+                .foregroundStyle(colors.text)
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 28)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            Color.clear.frame(height: 100)
+        }
+    }
+
+    private var transcript: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 14) {
+                ForEach(messages) { line in
+                    message(line)
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+            .padding(.bottom, 8)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func message(_ line: ChatLine) -> some View {
+        Text(line.text)
+            .font(.system(size: bodySize))
             .foregroundStyle(colors.text)
-            .frame(width: target, height: target)
+            .padding(.horizontal, line.fromQuinn ? 0 : 14)
+            .padding(.vertical, line.fromQuinn ? 2 : 10)
+            .background {
+                if !line.fromQuinn {
+                    Capsule().fill(colors.pillSolid)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: line.fromQuinn ? .leading : .trailing)
+            .accessibilityLabel(line.fromQuinn ? "Quinn. \(line.text)" : "You. \(line.text)")
+    }
+
+    private var composer: some View {
+        Group {
+            if reduceTransparency {
+                composerBar
+                    .background(colors.pillSolid, in: Capsule())
+                    .overlay {
+                        Capsule().strokeBorder(colors.stroke, lineWidth: 1)
+                    }
+            } else {
+                GlassEffectContainer(spacing: 12) {
+                    composerBar
+                        .glassEffect(.regular.tint(colors.pillTint).interactive(), in: .capsule)
+                }
+            }
+        }
+        .padding(.horizontal, CGFloat(QuinnTokens.marginPt))
+        .padding(.bottom, 4)
+    }
+
+    private var composerBar: some View {
+        HStack(spacing: 0) {
+            cameraButton
+            field
+            actionSlot
+        }
+        .padding(.leading, 6)
+        .padding(.trailing, 8)
+        .frame(maxWidth: .infinity)
+        .frame(height: composerHeight)
+    }
+
+    private var cameraButton: some View {
+        Button(action: onCamera) {
+            Image(systemName: "camera")
+                .font(.system(size: iconSize, weight: .regular))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(colors.text)
+        .frame(width: 52)
+        .accessibilityLabel("Take a photo to check")
+    }
+
+    private var field: some View {
+        TextField(
+            "",
+            text: $draft,
+            prompt: Text("Ask Quinn").foregroundColor(colors.secondaryText)
+        )
+        .font(.system(size: bodySize))
+        .foregroundStyle(colors.text)
+        .tint(colors.text)
+        .textFieldStyle(.plain)
+        .submitLabel(.send)
+        .lineLimit(1)
+        .onSubmit(onSend)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityLabel("Ask Quinn")
+    }
+
+    private var actionSlot: some View {
+        Group {
+            if hasText {
+                sendButton
+                    .glassEffectID("composer-action", in: composerNamespace)
+                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
+            } else {
+                micButton
+                    .glassEffectID("composer-action", in: composerNamespace)
+                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
+            }
+        }
+        .frame(width: 56, height: composerHeight)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: hasText)
+    }
+
+    private var sendButton: some View {
+        Button(action: onSend) {
+            Image(systemName: "arrow.up")
+                .font(.system(size: 16, weight: .bold))
+                .frame(width: 34, height: 34)
+        }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.circle)
+        .controlSize(.small)
+        .tint(colors.chat)
+        .fixedSize()
+        .accessibilityLabel("Send")
+    }
+
+    private var micButton: some View {
+        Image(systemName: speaking ? "mic.fill" : "mic")
+            .font(.system(size: iconSize, weight: .regular))
+            .foregroundStyle(colors.text)
+            .frame(width: 36, height: 36)
+            .glassEffect(.identity, in: .circle)
+            .frame(width: 56, height: composerHeight)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -269,9 +404,10 @@ struct HomeScreen: View {
             )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(speaking ? "Listening" : "Speak your question")
+            .accessibilityValue(speaking ? "Listening" : "")
             .accessibilityHint("Press and hold to speak. Double tap to start or stop.")
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction(onToggleListening)
+            .accessibilityAction(.default, onToggleListening)
             .accessibilityAction(named: Text("Start speaking")) {
                 if !listening {
                     onToggleListening()
@@ -283,80 +419,263 @@ struct HomeScreen: View {
                 }
             }
     }
+}
 
-    private func iconButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: CGFloat(QuinnTokens.iconPt), weight: .medium))
-                .frame(width: target, height: target)
-                .contentShape(Rectangle())
+struct HomeGlow: View {
+    let colors: QuinnPalette
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                stops: [
+                    .init(color: colors.background, location: 0),
+                    .init(color: colors.background, location: 0.62),
+                    .init(color: colors.glowMid.opacity(0.40), location: 0.76),
+                    .init(color: colors.glowMid, location: 0.88),
+                    .init(color: colors.glow.opacity(0.92), location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            Ellipse()
+                .fill(colors.glow.opacity(0.55))
+                .frame(maxWidth: .infinity)
+                .frame(height: 180)
+                .blur(radius: 36)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .offset(y: 48)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(colors.text)
-        .accessibilityLabel(label)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
-struct HistoryPanel: View {
+struct Sidebar: View {
     let colors: QuinnPalette
     let conversations: [Conversation]
+    let reduceTransparency: Bool
     let onClose: () -> Void
     let onNew: () -> Void
     let onOpen: (UUID) -> Void
 
-    private var target: CGFloat { CGFloat(QuinnTokens.minTouchTargetPt) }
+    @ScaledMetric(relativeTo: .largeTitle) private var titleScale: CGFloat = 1
+    @ScaledMetric(relativeTo: .footnote) private var sectionScale: CGFloat = 1
+    @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
+
+    private var titleSize: CGFloat { titleScale * QuinnTokens.titlePt }
+    private var sectionSize: CGFloat { sectionScale * QuinnTokens.sectionPt }
+    private var bodySize: CGFloat { bodyScale * QuinnTokens.bodyPt }
+    private var rowPitch: CGFloat { max(bodySize + 18, bodyScale * QuinnTokens.rowPitchPt) }
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
+        ZStack {
             colors.background.ignoresSafeArea()
-            VStack(spacing: 0) {
-                HStack {
-                    Spacer(minLength: 0)
-                    Button(action: onClose) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: CGFloat(QuinnTokens.iconPt), weight: .medium))
-                            .frame(width: target, height: target)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Quinn")
+                    .font(.system(size: titleSize, weight: .medium))
                     .foregroundStyle(colors.text)
-                    .accessibilityLabel("Close")
-                }
-                .padding(.trailing, 4)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.leading, 22)
+                    .padding(.trailing, 84)
+                    .padding(.top, 6)
+                    .accessibilityAddTraits(.isHeader)
+
+                Text("Recent")
+                    .font(.system(size: sectionSize, weight: .medium))
+                    .foregroundStyle(colors.mutedText)
+                    .padding(.leading, 22)
+                    .padding(.top, 26)
+                    .padding(.bottom, 6)
+                    .accessibilityAddTraits(.isHeader)
 
                 ScrollView {
-                    VStack(spacing: 0) {
-                        row("New chat", action: onNew)
+                    LazyVStack(alignment: .leading, spacing: 0) {
                         if conversations.isEmpty {
                             Text("No past conversations")
-                                .modifier(ScaledBody())
-                                .foregroundStyle(colors.secondaryText)
-                                .frame(maxWidth: .infinity, minHeight: target, alignment: .leading)
-                                .padding(.horizontal, 24)
+                                .font(.system(size: bodySize))
+                                .foregroundStyle(colors.mutedText)
+                                .frame(maxWidth: .infinity, minHeight: rowPitch, alignment: .leading)
+                                .padding(.horizontal, 22)
                         }
                         ForEach(conversations) { conversation in
-                            row(conversation.title) {
+                            Button {
                                 onOpen(conversation.id)
+                            } label: {
+                                Text(conversation.title)
+                                    .font(.system(size: bodySize))
+                                    .foregroundStyle(colors.text)
+                                    .lineLimit(1)
+                                    .frame(maxWidth: .infinity, minHeight: rowPitch, alignment: .leading)
+                                    .padding(.horizontal, 22)
+                                    .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
                         }
                     }
+                    .padding(.bottom, 104)
                 }
+                .scrollIndicators(.hidden)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Past conversations")
             }
         }
+        .overlay(alignment: .topTrailing) {
+            GlassCircleButton(
+                label: "Close",
+                reduceTransparency: reduceTransparency,
+                solid: colors.chromeSolid,
+                foreground: colors.text,
+                leadingHit: true,
+                action: onClose
+            ) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 15, weight: .semibold))
+            }
+            .fixedSize()
+            .padding(.trailing, 16)
+            .padding(.top, 6)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            ChatPillButton(
+                reduceTransparency: reduceTransparency,
+                tint: colors.chat,
+                solid: colors.chat,
+                action: onNew
+            )
+            .fixedSize()
+            .padding(.trailing, 18)
+            .padding(.bottom, 8)
+        }
+        .accessibilityAction(.escape, onClose)
+    }
+}
+
+struct GlassCircleButton<Icon: View>: View {
+    var label: String
+    var reduceTransparency: Bool
+    var solid: Color
+    var foreground: Color
+    var leadingHit: Bool = false
+    var action: () -> Void
+    @ViewBuilder var icon: () -> Icon
+
+    @ScaledMetric(relativeTo: .body) private var visual: CGFloat = 44
+    @ScaledMetric(relativeTo: .body) private var hit: CGFloat = 72
+
+    var body: some View {
+        let extra = max(0, hit - visual)
+        face
+            .padding(.bottom, extra)
+            .padding(.trailing, leadingHit ? 0 : extra)
+            .padding(.leading, leadingHit ? extra : 0)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: action)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, action)
     }
 
-    private func row(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .modifier(ScaledBody())
-                .foregroundStyle(colors.text)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, minHeight: target, alignment: .leading)
-                .padding(.horizontal, 24)
-                .contentShape(Rectangle())
+    @ViewBuilder
+    private var face: some View {
+        if reduceTransparency {
+            icon()
+                .foregroundStyle(foreground)
+                .frame(width: visual, height: visual)
+                .background(solid, in: Circle())
+        } else {
+            Button(action: action) {
+                icon()
+                    .foregroundStyle(foreground)
+                    .frame(width: visual - 10, height: visual - 10)
+            }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .controlSize(.small)
+            .fixedSize()
         }
-        .buttonStyle(.plain)
     }
+}
+
+struct ChatPillButton: View {
+    var reduceTransparency: Bool
+    var tint: Color
+    var solid: Color
+    var action: () -> Void
+
+    @ScaledMetric(relativeTo: .body) private var textSize: CGFloat = 17
+    @ScaledMetric(relativeTo: .body) private var hit: CGFloat = 72
+
+    var body: some View {
+        face
+            .fixedSize()
+            .padding(.top, max(0, hit - 52))
+            .contentShape(Rectangle())
+            .onTapGesture(perform: action)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("New chat")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, action)
+    }
+
+    private var label: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "square.and.pencil")
+                .font(.system(size: textSize, weight: .medium))
+            Text("Chat")
+                .font(.system(size: textSize, weight: .semibold))
+        }
+        .foregroundStyle(Color.white)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
+    }
+
+    @ViewBuilder
+    private var face: some View {
+        if reduceTransparency {
+            label.background(solid, in: Capsule())
+        } else {
+            Button(action: action) {
+                label
+            }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.small)
+            .tint(tint)
+        }
+    }
+}
+
+struct TwoLineMark: View {
+    @ScaledMetric(relativeTo: .body) private var lineWidth: CGFloat = 18
+    @ScaledMetric(relativeTo: .body) private var lineWeight: CGFloat = 2
+    @ScaledMetric(relativeTo: .body) private var gap: CGFloat = 5
+
+    var body: some View {
+        VStack(spacing: gap) {
+            Capsule().frame(width: lineWidth, height: lineWeight)
+            Capsule().frame(width: lineWidth, height: lineWeight)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+func launchFlag(_ name: String) -> Bool {
+    ProcessInfo.processInfo.arguments.contains(name)
+}
+
+func launchValue(_ name: String) -> String? {
+    let args = ProcessInfo.processInfo.arguments
+    guard let index = args.firstIndex(of: name) else {
+        return nil
+    }
+    let next = args.index(after: index)
+    guard next < args.endIndex else {
+        return nil
+    }
+    let value = args[next]
+    if value.hasPrefix("-") {
+        return nil
+    }
+    return value
 }

@@ -147,3 +147,29 @@ func conversationTitle(_ text: String) -> String {
     }
     return String(line.prefix(60))
 }
+
+/// Example chats for a simulator launch. Ignored unless `-SeedHistory` is passed.
+func seededLog(now: Date) -> ConversationLog {
+    let titles = [
+        "Bristol Tech Companies",
+        "Email Storage Architecture",
+        "Lenny's PM Skills",
+        "Apple Subscription Offer Codes",
+        "Santa Costume Edit",
+        "Christmas Sleigh Setting",
+        "Simple AI UX",
+        "BBC Licence Revenue Analysis",
+    ]
+    let conversations = titles.enumerated().map { index, title in
+        let sentAt = now.addingTimeInterval(TimeInterval(-(index + 1) * 3_600))
+        return Conversation(
+            id: UUID(),
+            title: title,
+            updatedAt: sentAt,
+            messages: [
+                ChatLine(id: UUID(), fromQuinn: false, text: title, sentAt: sentAt),
+            ]
+        )
+    }
+    return ConversationLog(conversations: conversations, activeId: nil)
+}

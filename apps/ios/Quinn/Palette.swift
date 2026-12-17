@@ -6,9 +6,14 @@ struct QuinnPalette {
     let background: Color
     let text: Color
     let secondaryText: Color
+    let mutedText: Color
     let glow: Color
-    let pillFill: Color
-    let pillStroke: Color
+    let glowMid: Color
+    let pillTint: Color
+    let pillSolid: Color
+    let chat: Color
+    let chromeSolid: Color
+    let stroke: Color
 }
 
 func color(hex: UInt32) -> Color {
@@ -24,17 +29,13 @@ func palette(for scheme: ColorScheme) -> QuinnPalette {
         background: color(hex: dark ? QuinnTokens.backgroundDark : QuinnTokens.backgroundLight),
         text: color(hex: dark ? QuinnTokens.textDark : QuinnTokens.textLight),
         secondaryText: color(hex: dark ? QuinnTokens.secondaryTextDark : QuinnTokens.secondaryTextLight),
+        mutedText: color(hex: dark ? QuinnTokens.mutedTextDark : QuinnTokens.mutedTextLight),
         glow: color(hex: dark ? QuinnTokens.glowDark : QuinnTokens.glowLight),
-        pillFill: color(hex: dark ? QuinnTokens.pillFillDark : QuinnTokens.pillFillLight),
-        pillStroke: color(hex: dark ? QuinnTokens.pillStrokeDark : QuinnTokens.pillStrokeLight)
+        glowMid: color(hex: dark ? QuinnTokens.glowMidDark : QuinnTokens.glowMidLight),
+        pillTint: color(hex: dark ? QuinnTokens.pillTintDark : QuinnTokens.pillTintLight),
+        pillSolid: color(hex: dark ? QuinnTokens.pillSolidDark : QuinnTokens.pillSolidLight),
+        chat: color(hex: dark ? QuinnTokens.chatDark : QuinnTokens.chatLight),
+        chromeSolid: color(hex: dark ? QuinnTokens.chromeSolidDark : QuinnTokens.chromeSolidLight),
+        stroke: color(hex: dark ? QuinnTokens.strokeDark : QuinnTokens.strokeLight)
     )
-}
-
-struct ScaledBody: ViewModifier {
-    var weight: Font.Weight = .regular
-    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
-
-    func body(content: Content) -> some View {
-        content.font(.system(size: min(scale * QuinnTokens.bodyTextMinPt, QuinnTokens.bodyTextMaxPt), weight: weight))
-    }
 }

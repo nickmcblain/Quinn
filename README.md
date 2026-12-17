@@ -6,7 +6,7 @@ This is the first skeleton. There is no sign-in, and the phone app does not talk
 
 ## What is here
 
-- `apps/ios` — SwiftUI shell. A greeting, a camera button, and a box to type or speak. Past conversations stay on the phone.
+- `apps/ios` — SwiftUI shell for iOS 26. A greeting, a camera button, and a box to type or speak. Past conversations stay on the phone.
 - `apps/api` — Cloudflare Worker stub. `POST /v1/ask` checks the question, counts it against 35 a day for each device, and returns a stand-in spoken reply. It does not call out to another service.
 - `packages/design-tokens` — the colours and sizes, and the script that writes the Swift constants.
 - `packages/prompts` — wording for a later scam page. Forward suspicious texts to 7726. Call 159 for your bank.
@@ -21,21 +21,17 @@ npm run typecheck
 npm run generate
 ```
 
-On a Mac, with [XcodeGen](https://github.com/yonaskolb/XcodeGen) installed:
+On a Mac with Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 
 ```bash
 cd apps/ios
 xcodegen generate
-open Quinn.xcodeproj
+xcodebuild -scheme Quinn -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
 ```
 
 There is no Xcode project in the repo. `project.yml` is the source.
 
 Do not deploy the worker from this skeleton. The KV id in `apps/api/wrangler.jsonc` is a placeholder.
-
-## Previews
-
-`docs/token-preview-light.html` and `docs/token-preview-dark.html` show the home screen and the list of past conversations. They are not the iOS app. Regenerate them with `npm run generate`.
 
 ## Licence
 
