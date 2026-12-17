@@ -1,0 +1,13 @@
+{
+  "name": "quinn",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "packages/design-tokens"
+  ],
+  "scripts": {
+    "generate": "npm run generate --workspace @quinn/design-tokens",
+    "test": "npm test --workspace @quinn/api",
+    "typecheck": "npm run typecheck --workspace @quinn/api"
+  }
+}

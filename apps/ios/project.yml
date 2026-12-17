@@ -1,0 +1,34 @@
+name: Quinn
+options:
+  bundleIdPrefix: uk.quinn
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  SWIFT_VERSION: "5.9"
+targets:
+  Quinn:
+    type: application
+    platform: iOS
+    sources:
+      - Quinn
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: uk.quinn.app
+      MARKETING_VERSION: "0.1.0"
+      CURRENT_PROJECT_VERSION: "1"
+      TARGETED_DEVICE_FAMILY: "1"
+      SWIFT_VERSION: "5.9"
+    info:
+      properties:
+        CFBundleDisplayName: Quinn
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+schemes:
+  Quinn:
+    build:
+      targets:
+        Quinn: all
+    run:
+      config: Debug

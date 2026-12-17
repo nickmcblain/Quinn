@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <title>Token preview, not the iOS app (dark)</title>
+  <style>
+    body {
+      margin: 0;
+      background: #d6d3d1;
+      color: #111827;
+      font-family: -apple-system, "Segoe UI", sans-serif;
+    }
+    .banner {
+      padding: 20px 24px 8px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .note {
+      padding: 0 24px 16px;
+      font-size: 16px;
+      max-width: 640px;
+    }
+    .phone {
+      width: 390px;
+      height: 844px;
+      margin: 0 24px 24px;
+      background: #0B0F19;
+      color: #FFFFFF;
+      box-sizing: border-box;
+      padding: 16px;
+      outline: 1px solid #111827;
+    }
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .action {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #FFFFFF;
+      font-size: 20px;
+      font-weight: 600;
+      padding: 0 16px;
+    }
+  </style>
+</head>
+<body>
+  <p class="banner">Token preview — not the iOS app (dark)</p>
+  <p class="note">Colours, type size and spacing are read from packages/design-tokens/tokens.json. This is a static picture of the home screen. It is not the SwiftUI app. Body text is 20px here. The app scales that size with the system setting, up to 36pt.</p>
+  <div class="phone">
+    <div class="stack">
+      <div class="action" style="height:337.6px;background:#065F46">Hold to Talk</div>
+      <div class="action" style="height:211px;background:#1E3A8A">Show Me Something</div>
+      <div class="action" style="height:126.6px;background:#334155">Type a Question</div>
+    </div>
+  </div>
+</body>
+</html>
