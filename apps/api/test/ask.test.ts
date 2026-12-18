@@ -5,6 +5,7 @@ import { handleAsk } from "../src/ask";
 import worker from "../src/index";
 import { DAILY_QUERY_CAP, USAGE_TTL_SECONDS } from "../src/quota";
 import { memoryUsageStore } from "./memory";
+import { TINY_JPEG_BASE64 } from "./pictures";
 
 const question = "Where is the nearest post office?";
 
@@ -84,6 +85,42 @@ describe("POST /v1/ask", () => {
     expect(store.saved.size).toBe(0);
   });
 
+  it("accepts a photo with no typed question", async () => {
+    const store = memoryUsageStore();
+    const response = await ask(store, {
+      deviceId: "phone-1",
+      image: { mimeType: "image/jpeg", data: TINY_JPEG_BASE64 },
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      answer: "I'm here. I can't answer that yet.",
+      remaining: DAILY_QUERY_CAP - 1,
+    });
+    const stored = JSON.stringify([...store.saved]);
+    expect(stored).not.toContain(TINY_JPEG_BASE64);
+  });
+
+  it("accepts a photo with a typed question", async () => {
+    const store = memoryUsageStore();
+    const response = await ask(store, {
+      deviceId: "phone-1",
+      question: "Is this letter real?",
+      image: { mimeType: "image/jpeg", data: TINY_JPEG_BASE64 },
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it("rejects a picture of the wrong type and does not count it", async () => {
+    const store = memoryUsageStore();
+    const response = await ask(store, {
+      deviceId: "phone-1",
+      image: { mimeType: "image/gif", data: TINY_JPEG_BASE64 },
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "unsupported_image" });
+    expect(store.saved.size).toBe(0);
+  });
+
   it("does not write the question to the console", async () => {
     const store = memoryUsageStore();
     const secret = "pension-reference-should-not-be-logged";
@@ -92,9 +129,14 @@ describe("POST /v1/ask", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      await ask(store, { deviceId: "phone-1", question: secret });
+      await ask(store, {
+        deviceId: "phone-1",
+        question: secret,
+        image: { mimeType: "image/jpeg", data: TINY_JPEG_BASE64 },
+      });
       const dumped = JSON.stringify([log.mock.calls, info.mock.calls, error.mock.calls, warn.mock.calls]);
       expect(dumped).not.toContain(secret);
+      expect(dumped).not.toContain(TINY_JPEG_BASE64);
     } finally {
       log.mockRestore();
       info.mockRestore();
