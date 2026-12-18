@@ -1,0 +1,38 @@
+name: Quinn
+options:
+  bundleIdPrefix: com.nickmcblain
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  SWIFT_VERSION: "5.9"
+targets:
+  Quinn:
+    type: application
+    platform: iOS
+    sources:
+      - Quinn
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.nickmcblain.quinn
+      MARKETING_VERSION: "0.1.0"
+      CURRENT_PROJECT_VERSION: "1"
+      TARGETED_DEVICE_FAMILY: "1"
+      SWIFT_VERSION: "5.9"
+      IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_FILE: Quinn/Info.plist
+      INFOPLIST_KEY_CFBundleDisplayName: Quinn
+      INFOPLIST_KEY_NSCameraUsageDescription: Quinn opens the camera so you can show something you want checked.
+      INFOPLIST_KEY_NSMicrophoneUsageDescription: Quinn uses the microphone so you can speak your question instead of typing.
+      INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+      INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      DEVELOPMENT_TEAM: 8W9QBY4PYJ
+      CODE_SIGN_STYLE: Automatic
+schemes:
+  Quinn:
+    build:
+      targets:
+        Quinn: all
+    run:
+      config: Debug

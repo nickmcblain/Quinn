@@ -1,0 +1,13 @@
+{
+  "name": "quinn-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  // Logs stay off. Do not log request bodies.
+  // The id below is a placeholder. Replace it before any real use. Do not deploy this skeleton.
+  "kv_namespaces": [
+    {
+      "binding": "USAGE",
+      "id": "00000000000000000000000000000000"
+    }
+  ]
+}
