@@ -529,7 +529,7 @@ struct HomeScreen: View {
             sendButton
         }
         .padding(.leading, 18)
-        .padding(.trailing, 8)
+        .padding(.trailing, 10)
         .frame(maxWidth: .infinity)
         .frame(minHeight: composerHeight)
     }
@@ -540,7 +540,7 @@ struct HomeScreen: View {
                 .modifier(ChipChrome(reduceTransparency: reduceTransparency, colors: colors))
         }
         .buttonStyle(.plain)
-        .padding(.top, 24)
+        .padding(.top, 16)
         .contentShape(Rectangle())
         .accessibilityLabel("Take a photo to check")
     }
@@ -551,7 +551,7 @@ struct HomeScreen: View {
                 .modifier(ChipChrome(reduceTransparency: reduceTransparency, colors: colors))
         }
         .buttonStyle(.plain)
-        .padding(.top, 24)
+        .padding(.top, 16)
         .contentShape(Rectangle())
         .accessibilityLabel(listening ? "Stop listening" : "Speak your question")
         .accessibilityValue(listening ? "Listening" : "")
@@ -567,7 +567,7 @@ struct HomeScreen: View {
         }
         .foregroundStyle(colors.text)
         .frame(maxWidth: .infinity)
-        .frame(minHeight: 48)
+        .frame(minHeight: 56)
     }
 
     private var field: some View {
@@ -594,13 +594,13 @@ struct HomeScreen: View {
             }
         } label: {
             Image(systemName: "arrow.up")
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(canSend ? colors.onChat : colors.sendArrowDisabled)
-                .frame(width: 34, height: 34)
+                .frame(width: 52, height: 52)
                 .background(canSend ? colors.chat : colors.sendFillDisabled, in: Circle())
-                .padding(19)
+                .padding(10)
                 .contentShape(Rectangle())
-                .padding(-19)
+                .padding(-10)
         }
         .buttonStyle(.plain)
         .fixedSize()
