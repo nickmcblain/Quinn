@@ -1,0 +1,345 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		03ED98A3B8A3E8C753425005 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 845406D9792DF016F0348F6C /* HomeView.swift */; };
+		4283C86414DEC88B8C8AC441 /* CameraCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0579F68C1E01DE8BC3270FDD /* CameraCapture.swift */; };
+		72346F5BE4DF55700928D837 /* GeneratedTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81A31D7630B70FEC9FDB21DD /* GeneratedTokens.swift */; };
+		9D04BB933E07BF77446F40BD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AF9995435BFA4C00E351DB30 /* Assets.xcassets */; };
+		CAB906238E6A00E10AC6ADDF /* ConversationLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45172F3E768A14B7147C7996 /* ConversationLog.swift */; };
+		E00C800418F936D7BA624D61 /* QuinnApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E413043A2EFC42941DEBA25 /* QuinnApp.swift */; };
+		EFD65A55E895405DD8B05806 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C791E8C49343A38DA2C7B88 /* Palette.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0579F68C1E01DE8BC3270FDD /* CameraCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraCapture.swift; sourceTree = "<group>"; };
+		3E6824C76E303EEC765AA72A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		45172F3E768A14B7147C7996 /* ConversationLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationLog.swift; sourceTree = "<group>"; };
+		4E413043A2EFC42941DEBA25 /* QuinnApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuinnApp.swift; sourceTree = "<group>"; };
+		81A31D7630B70FEC9FDB21DD /* GeneratedTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratedTokens.swift; sourceTree = "<group>"; };
+		845406D9792DF016F0348F6C /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		8C791E8C49343A38DA2C7B88 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		AF9995435BFA4C00E351DB30 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BFEB10671F0BCBA524E50D06 /* Quinn.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Quinn.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		A0366CDA1F1D4E7B25E5A6EA = {
+			isa = PBXGroup;
+			children = (
+				F1E5FF5A692687551F3E91C2 /* Quinn */,
+				B5BC7EFD045901230487AA19 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B5BC7EFD045901230487AA19 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BFEB10671F0BCBA524E50D06 /* Quinn.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F1E5FF5A692687551F3E91C2 /* Quinn */ = {
+			isa = PBXGroup;
+			children = (
+				AF9995435BFA4C00E351DB30 /* Assets.xcassets */,
+				0579F68C1E01DE8BC3270FDD /* CameraCapture.swift */,
+				45172F3E768A14B7147C7996 /* ConversationLog.swift */,
+				81A31D7630B70FEC9FDB21DD /* GeneratedTokens.swift */,
+				845406D9792DF016F0348F6C /* HomeView.swift */,
+				3E6824C76E303EEC765AA72A /* Info.plist */,
+				8C791E8C49343A38DA2C7B88 /* Palette.swift */,
+				4E413043A2EFC42941DEBA25 /* QuinnApp.swift */,
+			);
+			path = Quinn;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		FA04DCF7A576E6B7AE846083 /* Quinn */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4F06F565ECF63217C53429C4 /* Build configuration list for PBXNativeTarget "Quinn" */;
+			buildPhases = (
+				DA2366E02D94EACFFA8E2453 /* Sources */,
+				3740D66264A3DE2248F8AC80 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Quinn;
+			packageProductDependencies = (
+			);
+			productName = Quinn;
+			productReference = BFEB10671F0BCBA524E50D06 /* Quinn.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D506DF10EE5C378C41712512 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					FA04DCF7A576E6B7AE846083 = {
+						DevelopmentTeam = 8W9QBY4PYJ;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 5482DCE7BB1272D272D1CA86 /* Build configuration list for PBXProject "Quinn" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A0366CDA1F1D4E7B25E5A6EA;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B5BC7EFD045901230487AA19 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FA04DCF7A576E6B7AE846083 /* Quinn */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3740D66264A3DE2248F8AC80 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9D04BB933E07BF77446F40BD /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		DA2366E02D94EACFFA8E2453 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4283C86414DEC88B8C8AC441 /* CameraCapture.swift in Sources */,
+				CAB906238E6A00E10AC6ADDF /* ConversationLog.swift in Sources */,
+				72346F5BE4DF55700928D837 /* GeneratedTokens.swift in Sources */,
+				03ED98A3B8A3E8C753425005 /* HomeView.swift in Sources */,
+				EFD65A55E895405DD8B05806 /* Palette.swift in Sources */,
+				E00C800418F936D7BA624D61 /* QuinnApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		B4D39A2175267CC7A1B38428 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		B8C67DDAF85B37640CF8DFA3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8W9QBY4PYJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Quinn/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Quinn;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Quinn opens the camera so you can show something you want checked.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Quinn uses the microphone so you can speak your question instead of typing.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nickmcblain.quinn;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		C3254B55CEA7BD917C3FA76C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		C4D3ACE1A670B4C9F37CB50C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8W9QBY4PYJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Quinn/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Quinn;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Quinn opens the camera so you can show something you want checked.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Quinn uses the microphone so you can speak your question instead of typing.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nickmcblain.quinn;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4F06F565ECF63217C53429C4 /* Build configuration list for PBXNativeTarget "Quinn" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C4D3ACE1A670B4C9F37CB50C /* Debug */,
+				B8C67DDAF85B37640CF8DFA3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5482DCE7BB1272D272D1CA86 /* Build configuration list for PBXProject "Quinn" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B4D39A2175267CC7A1B38428 /* Debug */,
+				C3254B55CEA7BD917C3FA76C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D506DF10EE5C378C41712512 /* Project object */;
+}
