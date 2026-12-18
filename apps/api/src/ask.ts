@@ -2,6 +2,7 @@
 
 import { verifyAppAttest } from "./attest";
 import { json } from "./http";
+import { buildUpstreamRequest } from "./multimodal";
 import {
   DAILY_QUERY_CAP,
   USAGE_TTL_SECONDS,
@@ -13,7 +14,8 @@ import {
 } from "./quota";
 import { validateAsk } from "./validate";
 
-const MAX_BODY_BYTES = 16_384;
+/** Large enough for a compressed photo, still bounded. */
+export const MAX_BODY_BYTES = 2_500_000;
 const SPOKEN_STUB = "I'm here. I can't answer that yet.";
 
 export async function handleAsk(
@@ -37,6 +39,10 @@ export async function handleAsk(
   if (!parsed.ok) {
     return json({ error: parsed.error }, 400);
   }
+
+  // Built now so photo-only and photo-plus-text requests are ready for a later live call.
+  // The worker still returns the stand-in reply and does not send the picture anywhere.
+  buildUpstreamRequest(parsed.value);
 
   // Not yet implemented. The result is reported and the request continues.
   const attest = verifyAppAttest(parsed.value.attestToken);

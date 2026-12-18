@@ -13,14 +13,22 @@ struct HomeView: View {
     @State private var draft: String
     @State private var sidebarOpen: Bool
     @State private var seeded: Bool
-    @State private var holdingMic = false
     @State private var listening = false
+    @State private var applyingSpeech = false
+    @State private var askedBySpeak = false
+    @State private var attachedPhoto: Data?
     @State private var showCamera = false
-    @State private var cameraMessage: String?
+    @State private var showLibrary = false
+    @State private var showPhotoChoices = false
+    @State private var notice: String?
     @State private var loaded = false
     @State private var showSettings: Bool
     @State private var demoStarted = false
+    @State private var speakingLineId: UUID?
+    @State private var dictation = SpeechDictation()
+    @State private var reader = ReadAloud()
     @AppStorage(themeStorageKey) private var themeRaw = AppTheme.system.rawValue
+    @AppStorage(textSizeStorageKey) private var textSizeRaw = TextSizeChoice.standard.rawValue
 
     init() {
         let seededNow = launchFlag("-SeedHistory")
@@ -35,6 +43,10 @@ struct HomeView: View {
         AppTheme(rawValue: themeRaw) ?? .system
     }
 
+    private var textSize: TextSizeChoice {
+        TextSizeChoice(rawValue: textSizeRaw) ?? .standard
+    }
+
     var body: some View {
         let colors = palette(for: scheme)
         ZStack {
@@ -42,15 +54,16 @@ struct HomeView: View {
                 colors: colors,
                 messages: activeConversation(in: log)?.messages ?? [],
                 draft: $draft,
-                holdingMic: holdingMic,
+                attachedPhoto: attachedPhoto,
                 listening: listening,
+                speakingLineId: speakingLineId,
                 reduceMotion: reduceMotion,
                 reduceTransparency: reduceTransparency,
                 onMenu: { sidebarOpen = true },
                 onCamera: openCamera,
-                onMicChanged: micChanged,
-                onMicEnded: { holdingMic = false },
-                onToggleListening: toggleListening,
+                onSpeak: toggleSpeak,
+                onRemovePhoto: { attachedPhoto = nil },
+                onListen: toggleListen,
                 onSend: sendDraft
             )
             .accessibilityHidden(sidebarOpen)
@@ -63,14 +76,16 @@ struct HomeView: View {
                     reduceTransparency: reduceTransparency,
                     onClose: { sidebarOpen = false },
                     onNew: {
+                        stopVoice()
                         log = startFresh(log)
                         draft = ""
-                        holdingMic = false
-                        listening = false
+                        attachedPhoto = nil
+                        askedBySpeak = false
                         save()
                         sidebarOpen = false
                     },
                     onOpen: { id in
+                        stopVoice()
                         log = openConversation(id, log: log, now: Date())
                         save()
                         sidebarOpen = false
@@ -83,14 +98,19 @@ struct HomeView: View {
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.36), value: sidebarOpen)
         .preferredColorScheme(theme.scheme)
+        .dynamicTypeSize(textSize.dynamicType)
         .sheet(isPresented: $showSettings) {
             SettingsView()
         }
         .onAppear {
+            wireVoice()
             loadIfNeeded()
             startThemeDemo()
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                stopVoice()
+            }
             guard phase == .active, loaded else {
                 return
             }
@@ -101,9 +121,13 @@ struct HomeView: View {
             }
         }
         .onChange(of: draft) { _, _ in
-            if !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                holdingMic = false
-                listening = false
+            if applyingSpeech {
+                return
+            }
+            if listening {
+                stopListening(keepText: true)
+            } else {
+                askedBySpeak = false
             }
         }
         .task {
@@ -116,27 +140,57 @@ struct HomeView: View {
             sidebarOpen = false
         }
         .fullScreenCover(isPresented: $showCamera) {
-            CameraCapture { tookPhoto in
-                showCamera = false
-                if tookPhoto {
-                    commit(appendExchange("Photo to check", log: log, now: Date()))
-                }
+            CameraCapture { image in
+                attach(image)
             }
         }
-        .alert(cameraMessage ?? "", isPresented: cameraAlertPresented) {
+        .fullScreenCover(isPresented: $showLibrary) {
+            PhotoLibraryPicker { image in
+                attach(image)
+            }
+        }
+        .confirmationDialog("Show a photo", isPresented: $showPhotoChoices, titleVisibility: .visible) {
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                Button("Take Photo") { showCamera = true }
+            }
+            Button("Choose Photo") { showLibrary = true }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert(notice ?? "", isPresented: noticePresented) {
             Button("OK", role: .cancel) {}
         }
     }
 
-    private var cameraAlertPresented: Binding<Bool> {
+    private var noticePresented: Binding<Bool> {
         Binding(
-            get: { cameraMessage != nil },
+            get: { notice != nil },
             set: { show in
                 if !show {
-                    cameraMessage = nil
+                    notice = nil
                 }
             }
         )
+    }
+
+    private func wireVoice() {
+        dictation.onPartial = { text in
+            applyingSpeech = true
+            draft = text
+            applyingSpeech = false
+        }
+        dictation.onFinished = { text in
+            applyingSpeech = true
+            draft = text
+            applyingSpeech = false
+            listening = false
+        }
+        dictation.onFailed = { message in
+            listening = false
+            notice = message
+        }
+        reader.onChange = {
+            speakingLineId = reader.speakingLineId
+        }
     }
 
     private func startThemeDemo() {
@@ -184,35 +238,91 @@ struct HomeView: View {
     }
 
     private func sendDraft() {
-        let next = sendQuestion(draft, log: log, now: Date())
+        if listening {
+            stopListening(keepText: true)
+        }
+        reader.stop()
+        let photo = attachedPhoto
+        let spoken = askedBySpeak
+        let next = sendQuestion(draft, photoJPEG: photo, log: log, now: Date())
         if next != log {
             draft = ""
-            holdingMic = false
+            attachedPhoto = nil
+            askedBySpeak = false
             listening = false
             commit(next)
+            if spoken, let reply = latestQuinnLine(in: next) {
+                reader.speak(reply.text, lineId: reply.id)
+            }
         }
     }
 
     private func openCamera() {
+        stopVoice()
         if UIImagePickerController.isSourceTypeAvailable(.camera) {
-            showCamera = true
+            showPhotoChoices = true
         } else {
-            cameraMessage = "This phone has no camera to open."
+            showLibrary = true
         }
     }
 
-    private func micChanged() {
-        if !holdingMic {
-            holdingMic = true
-            playTalkHaptic()
+    private func attach(_ image: UIImage?) {
+        showCamera = false
+        showLibrary = false
+        guard let image else {
+            return
         }
+        guard let jpeg = preparedPhotoJPEG(from: image) else {
+            notice = "Quinn couldn't use that photo. Please try another picture."
+            return
+        }
+        attachedPhoto = jpeg
     }
 
-    private func toggleListening() {
-        listening.toggle()
+    private func toggleSpeak() {
         if listening {
-            playTalkHaptic()
+            stopListening(keepText: true)
+            return
         }
+        reader.stop()
+        playTalkHaptic()
+        Task { @MainActor in
+            if let problem = await dictation.start() {
+                listening = false
+                notice = problem
+                return
+            }
+            listening = true
+            askedBySpeak = true
+        }
+    }
+
+    private func stopListening(keepText: Bool) {
+        dictation.stop()
+        listening = false
+        if !keepText {
+            applyingSpeech = true
+            draft = ""
+            applyingSpeech = false
+        }
+    }
+
+    private func toggleListen(_ line: ChatLine) {
+        if speakingLineId == line.id {
+            reader.stop()
+            return
+        }
+        if listening {
+            stopListening(keepText: true)
+        }
+        reader.speak(line.text, lineId: line.id)
+    }
+
+    private func stopVoice() {
+        dictation.stop()
+        reader.stop()
+        listening = false
+        speakingLineId = nil
     }
 
     private func playTalkHaptic() {
@@ -226,26 +336,31 @@ struct HomeScreen: View {
     let colors: QuinnPalette
     let messages: [ChatLine]
     @Binding var draft: String
-    let holdingMic: Bool
+    let attachedPhoto: Data?
     let listening: Bool
+    let speakingLineId: UUID?
     let reduceMotion: Bool
     let reduceTransparency: Bool
     let onMenu: () -> Void
     let onCamera: () -> Void
-    let onMicChanged: () -> Void
-    let onMicEnded: () -> Void
-    let onToggleListening: () -> Void
+    let onSpeak: () -> Void
+    let onRemovePhoto: () -> Void
+    let onListen: (ChatLine) -> Void
     let onSend: () -> Void
 
     @ScaledMetric(relativeTo: .title) private var greetingScale: CGFloat = 1
     @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
 
-    private var greetingSize: CGFloat { greetingScale * QuinnTokens.greetingPt }
+    private var greetingSize: CGFloat { greetingScale * 22 }
     private var bodySize: CGFloat { bodyScale * QuinnTokens.bodyPt }
-    private var composerHeight: CGFloat { bodyScale * QuinnTokens.composerHeightPt }
-    private var speaking: Bool { holdingMic || listening }
+    private var composerHeight: CGFloat {
+        max(CGFloat(QuinnTokens.composerHeightPt), bodyScale * CGFloat(QuinnTokens.composerHeightPt))
+    }
     private var hasText: Bool {
         !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    private var canSend: Bool {
+        hasText || attachedPhoto != nil
     }
 
     var body: some View {
@@ -284,12 +399,11 @@ struct HomeScreen: View {
     private var welcome: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            Text(greeting(at: Date()))
+            Text(firstOpenGreeting)
                 .font(.system(size: greetingSize, weight: .regular))
                 .foregroundStyle(colors.text)
                 .multilineTextAlignment(.center)
-                .lineLimit(3)
-                .minimumScaleFactor(0.7)
+                .lineSpacing(6)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 28)
                 .accessibilityAddTraits(.isHeader)
@@ -313,18 +427,48 @@ struct HomeScreen: View {
     }
 
     private func message(_ line: ChatLine) -> some View {
-        Text(line.text)
-            .font(.system(size: bodySize))
-            .foregroundStyle(colors.text)
-            .padding(.horizontal, line.fromQuinn ? 0 : 14)
-            .padding(.vertical, line.fromQuinn ? 2 : 10)
-            .background {
-                if !line.fromQuinn {
-                    Capsule().fill(colors.pillSolid)
-                }
+        VStack(alignment: line.fromQuinn ? .leading : .trailing, spacing: 8) {
+            if let jpeg = line.photoJPEG, let image = photoImage(from: jpeg) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 132, height: 132)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .accessibilityLabel("Photo you sent")
             }
-            .frame(maxWidth: .infinity, alignment: line.fromQuinn ? .leading : .trailing)
-            .accessibilityLabel(line.fromQuinn ? "Quinn. \(line.text)" : "You. \(line.text)")
+            Text(line.text)
+                .font(.system(size: bodySize))
+                .foregroundStyle(colors.text)
+                .padding(.horizontal, line.fromQuinn ? 0 : 14)
+                .padding(.vertical, line.fromQuinn ? 2 : 10)
+                .background {
+                    if !line.fromQuinn {
+                        Capsule().fill(colors.pillSolid)
+                    }
+                }
+            if line.fromQuinn {
+                listenButton(for: line)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: line.fromQuinn ? .leading : .trailing)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(line.fromQuinn ? "Quinn. \(line.text)" : "You. \(line.text)")
+    }
+
+    private func listenButton(for line: ChatLine) -> some View {
+        let speaking = speakingLineId == line.id
+        return Button {
+            onListen(line)
+        } label: {
+            Text(speaking ? "Stop" : "Listen")
+                .font(.system(size: bodySize, weight: .semibold))
+                .foregroundStyle(colors.text)
+                .padding(.horizontal, 4)
+                .frame(minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(speaking ? "Stop reading aloud" : "Listen to this reply")
     }
 
     private var composer: some View {
@@ -347,22 +491,47 @@ struct HomeScreen: View {
                 cameraChip
                 speakChip
             }
+            if let attachedPhoto, let image = photoImage(from: attachedPhoto) {
+                photoPreview(image)
+            }
             composerBar
                 .modifier(FieldChrome(reduceTransparency: reduceTransparency, colors: colors))
         }
+    }
+
+    private func photoPreview(_ image: UIImage) -> some View {
+        HStack(spacing: 12) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 72, height: 72)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .accessibilityLabel("Photo to send")
+            Spacer(minLength: 0)
+            Button(action: onRemovePhoto) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(colors.text)
+                    .frame(width: 44, height: 44)
+                    .background(colors.chromeSolid, in: Circle())
+                    .frame(width: 72, height: 72)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Remove photo")
+        }
+        .padding(.horizontal, 4)
     }
 
     private var composerBar: some View {
         HStack(spacing: 8) {
             field
             sendButton
-                .disabled(!hasText)
-                .opacity(hasText ? 1 : 0.38)
         }
         .padding(.leading, 18)
         .padding(.trailing, 8)
         .frame(maxWidth: .infinity)
-        .frame(height: composerHeight)
+        .frame(minHeight: composerHeight)
     }
 
     private var cameraChip: some View {
@@ -377,31 +546,16 @@ struct HomeScreen: View {
     }
 
     private var speakChip: some View {
-        chipLabel(icon: speaking ? "mic.fill" : "mic", title: "Speak")
-            .modifier(ChipChrome(reduceTransparency: reduceTransparency, colors: colors))
-            .padding(.top, 24)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { _ in onMicChanged() }
-                    .onEnded { _ in onMicEnded() }
-            )
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(speaking ? "Listening" : "Speak your question")
-            .accessibilityValue(speaking ? "Listening" : "")
-            .accessibilityHint("Press and hold to speak. Double tap to start or stop.")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(.default, onToggleListening)
-            .accessibilityAction(named: Text("Start speaking")) {
-                if !listening {
-                    onToggleListening()
-                }
-            }
-            .accessibilityAction(named: Text("Stop speaking")) {
-                if listening {
-                    onToggleListening()
-                }
-            }
+        Button(action: onSpeak) {
+            chipLabel(icon: listening ? "mic.fill" : "mic", title: listening ? "Stop" : "Speak")
+                .modifier(ChipChrome(reduceTransparency: reduceTransparency, colors: colors))
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 24)
+        .contentShape(Rectangle())
+        .accessibilityLabel(listening ? "Stop listening" : "Speak your question")
+        .accessibilityValue(listening ? "Listening" : "")
+        .accessibilityHint(listening ? "Stops listening and keeps the words so you can edit them." : "Starts listening so you can speak your question.")
     }
 
     private func chipLabel(icon: String, title: String) -> some View {
@@ -413,14 +567,14 @@ struct HomeScreen: View {
         }
         .foregroundStyle(colors.text)
         .frame(maxWidth: .infinity)
-        .frame(height: 48)
+        .frame(minHeight: 48)
     }
 
     private var field: some View {
         TextField(
             "",
             text: $draft,
-            prompt: Text("Ask Quinn").foregroundColor(colors.secondaryText)
+            prompt: Text(listening ? "Listening…" : "Ask Quinn").foregroundColor(colors.secondaryText)
         )
         .font(.system(size: bodySize))
         .foregroundStyle(colors.text)
@@ -430,21 +584,28 @@ struct HomeScreen: View {
         .lineLimit(1)
         .onSubmit(onSend)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityLabel("Ask Quinn")
+        .accessibilityLabel(listening ? "Listening" : "Ask Quinn")
     }
 
     private var sendButton: some View {
-        Button(action: onSend) {
+        Button {
+            if canSend {
+                onSend()
+            }
+        } label: {
             Image(systemName: "arrow.up")
                 .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(canSend ? Color.white : colors.sendArrowDisabled)
                 .frame(width: 34, height: 34)
+                .background(canSend ? colors.chat : colors.sendFillDisabled, in: Circle())
+                .padding(19)
+                .contentShape(Rectangle())
+                .padding(-19)
         }
-        .buttonStyle(.glassProminent)
-        .buttonBorderShape(.circle)
-        .controlSize(.small)
-        .tint(colors.chat)
+        .buttonStyle(.plain)
         .fixedSize()
         .accessibilityLabel("Send")
+        .accessibilityHint(canSend ? "Sends your question" : "Type a question or add a photo first")
     }
 }
 
@@ -743,6 +904,7 @@ struct ChipChrome: ViewModifier {
 }
 
 let themeStorageKey = "theme"
+let textSizeStorageKey = "textSize"
 
 enum AppTheme: String {
     case light
@@ -768,53 +930,80 @@ enum AppTheme: String {
     static let choices: [AppTheme] = [.light, .dark, .system]
 }
 
+enum TextSizeChoice: String {
+    case standard
+    case large
+    case extraLarge
+
+    var title: String {
+        switch self {
+        case .standard: "Standard"
+        case .large: "Large"
+        case .extraLarge: "Extra Large"
+        }
+    }
+
+    var dynamicType: DynamicTypeSize {
+        switch self {
+        case .standard: .large
+        case .large: .xxLarge
+        case .extraLarge: .accessibility1
+        }
+    }
+
+    static let choices: [TextSizeChoice] = [.standard, .large, .extraLarge]
+}
+
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @AppStorage(themeStorageKey) private var themeRaw = AppTheme.system.rawValue
+    @AppStorage(textSizeStorageKey) private var textSizeRaw = TextSizeChoice.standard.rawValue
+
+    @ScaledMetric(relativeTo: .footnote) private var sectionScale: CGFloat = 1
+    @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
 
     private var chosen: AppTheme {
         AppTheme(rawValue: themeRaw) ?? .system
     }
 
+    private var textSize: TextSizeChoice {
+        TextSizeChoice(rawValue: textSizeRaw) ?? .standard
+    }
+
+    private var sectionSize: CGFloat { sectionScale * 13 }
+    private var bodySize: CGFloat { bodyScale * 17 }
+
     var body: some View {
         let colors = palette(for: chosen.scheme ?? scheme)
         NavigationStack {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Theme")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(colors.mutedText)
-                    .padding(.horizontal, 22)
-                    .padding(.top, 12)
-                    .padding(.bottom, 4)
-                    .accessibilityAddTraits(.isHeader)
-
-                ForEach(AppTheme.choices, id: \.rawValue) { choice in
-                    Button {
-                        themeRaw = choice.rawValue
-                    } label: {
-                        HStack {
-                            Text(choice.title)
-                                .font(.system(size: 17))
-                                .foregroundStyle(colors.text)
-                            Spacer(minLength: 12)
-                            if themeRaw == choice.rawValue {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 17, weight: .semibold))
-                                    .foregroundStyle(colors.text)
-                            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    settingsHeader("Theme", colors: colors)
+                    ForEach(AppTheme.choices, id: \.rawValue) { choice in
+                        settingsRow(
+                            title: choice.title,
+                            selected: themeRaw == choice.rawValue,
+                            colors: colors
+                        ) {
+                            themeRaw = choice.rawValue
                         }
-                        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-                        .padding(.horizontal, 22)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAddTraits(themeRaw == choice.rawValue ? .isSelected : [])
+
+                    settingsHeader("Text Size", colors: colors)
+                        .padding(.top, 18)
+                    ForEach(TextSizeChoice.choices, id: \.rawValue) { choice in
+                        settingsRow(
+                            title: choice.title,
+                            selected: textSizeRaw == choice.rawValue,
+                            colors: colors
+                        ) {
+                            textSizeRaw = choice.rawValue
+                        }
+                    }
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(colors.background)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -825,9 +1014,47 @@ struct SettingsView: View {
             }
         }
         .preferredColorScheme(chosen.scheme)
-        .presentationDetents([.medium])
+        .dynamicTypeSize(textSize.dynamicType)
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(colors.background)
+    }
+
+    private func settingsHeader(_ title: String, colors: QuinnPalette) -> some View {
+        Text(title)
+            .font(.system(size: sectionSize, weight: .medium))
+            .foregroundStyle(colors.mutedText)
+            .padding(.horizontal, 22)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func settingsRow(
+        title: String,
+        selected: Bool,
+        colors: QuinnPalette,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(title)
+                    .font(.system(size: bodySize))
+                    .foregroundStyle(colors.text)
+                Spacer(minLength: 12)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: bodySize, weight: .semibold))
+                        .foregroundStyle(colors.text)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            .padding(.horizontal, 22)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

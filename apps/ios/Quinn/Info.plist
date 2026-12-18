@@ -7,5 +7,13 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Quinn opens the camera so you can show something you want checked.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Quinn uses the microphone so you can speak your question instead of typing.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Quinn turns your speech into your question so you can ask without typing.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Quinn can use a photo from your library so you can show a letter, bill, or screen.</string>
 </dict>
 </plist>

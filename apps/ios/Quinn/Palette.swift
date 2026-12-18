@@ -14,6 +14,8 @@ struct QuinnPalette {
     let chat: Color
     let chromeSolid: Color
     let stroke: Color
+    let sendFillDisabled: Color
+    let sendArrowDisabled: Color
 }
 
 func color(hex: UInt32) -> Color {
@@ -36,6 +38,8 @@ func palette(for scheme: ColorScheme) -> QuinnPalette {
         pillSolid: color(hex: dark ? QuinnTokens.pillSolidDark : QuinnTokens.pillSolidLight),
         chat: color(hex: dark ? QuinnTokens.chatDark : QuinnTokens.chatLight),
         chromeSolid: color(hex: dark ? QuinnTokens.chromeSolidDark : QuinnTokens.chromeSolidLight),
-        stroke: color(hex: dark ? QuinnTokens.strokeDark : QuinnTokens.strokeLight)
+        stroke: color(hex: dark ? QuinnTokens.strokeDark : QuinnTokens.strokeLight),
+        sendFillDisabled: color(hex: dark ? 0x2C2C2E : 0xD9E0EE),
+        sendArrowDisabled: color(hex: dark ? 0xFFFFFF : 0x111827)
     )
 }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 import { describe, expect, it } from "vitest";
-import { MAX_QUESTION_CHARS, validateAsk } from "../src/validate";
+import { MAX_IMAGE_BYTES, MAX_QUESTION_CHARS, validateAsk } from "../src/validate";
+import { TINY_JPEG_BASE64, TINY_PNG_BASE64 } from "./pictures";
 
 const valid = {
   deviceId: "margaret-phone",
@@ -44,6 +45,48 @@ describe("validateAsk", () => {
     });
   });
 
+  it("accepts a photo with no question", () => {
+    expect(
+      validateAsk({
+        deviceId: "margaret-phone",
+        image: { mimeType: "image/jpeg", data: TINY_JPEG_BASE64 },
+      }),
+    ).toEqual({
+      ok: true,
+      value: {
+        deviceId: "margaret-phone",
+        question: "",
+        image: { mimeType: "image/jpeg", data: TINY_JPEG_BASE64 },
+      },
+    });
+  });
+
+  it("accepts a photo with a typed question", () => {
+    expect(
+      validateAsk({
+        deviceId: "margaret-phone",
+        question: "  Is this bill real?  ",
+        image: { mimeType: "IMAGE/JPEG", data: TINY_JPEG_BASE64 },
+      }),
+    ).toEqual({
+      ok: true,
+      value: {
+        deviceId: "margaret-phone",
+        question: "Is this bill real?",
+        image: { mimeType: "image/jpeg", data: TINY_JPEG_BASE64 },
+      },
+    });
+  });
+
+  it("accepts a PNG photo", () => {
+    const result = validateAsk({
+      deviceId: "margaret-phone",
+      question: "",
+      image: { mimeType: "image/png", data: TINY_PNG_BASE64 },
+    });
+    expect(result.ok).toBe(true);
+  });
+
   it("rejects a question that is too long", () => {
     const question = "a".repeat(MAX_QUESTION_CHARS + 1);
     expect(validateAsk({ deviceId: "margaret-phone", question })).toEqual({
@@ -71,4 +114,53 @@ describe("validateAsk", () => {
       error: "bad_attest",
     });
   });
+
+  it("rejects a picture that is not a JPEG or PNG", () => {
+    expect(
+      validateAsk({
+        deviceId: "margaret-phone",
+        image: { mimeType: "image/gif", data: TINY_JPEG_BASE64 },
+      }),
+    ).toEqual({ ok: false, error: "unsupported_image" });
+  });
+
+  it("rejects a picture whose bytes do not match the stated type", () => {
+    expect(
+      validateAsk({
+        deviceId: "margaret-phone",
+        image: { mimeType: "image/png", data: TINY_JPEG_BASE64 },
+      }),
+    ).toEqual({ ok: false, error: "bad_image" });
+  });
+
+  it("rejects a picture that is not valid base64", () => {
+    expect(
+      validateAsk({
+        deviceId: "margaret-phone",
+        image: { mimeType: "image/jpeg", data: "not-base64" },
+      }),
+    ).toEqual({ ok: false, error: "bad_image" });
+  });
+
+  it("rejects a picture that is too large", () => {
+    const huge = jpegBase64OfSize(MAX_IMAGE_BYTES + 1);
+    expect(
+      validateAsk({
+        deviceId: "margaret-phone",
+        image: { mimeType: "image/jpeg", data: huge },
+      }),
+    ).toEqual({ ok: false, error: "image_too_large" });
+  });
 });
+
+function jpegBase64OfSize(size: number): string {
+  const bytes = new Uint8Array(size);
+  bytes[0] = 0xff;
+  bytes[1] = 0xd8;
+  bytes[2] = 0xff;
+  let binary = "";
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary);
+}
