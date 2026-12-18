@@ -528,7 +528,7 @@ struct HomeScreen: View {
             field
             sendButton
         }
-        .padding(.leading, 18)
+        .padding(.leading, 26)
         .padding(.trailing, 10)
         .frame(maxWidth: .infinity)
         .frame(minHeight: composerHeight)
