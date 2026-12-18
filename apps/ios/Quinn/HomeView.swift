@@ -98,6 +98,7 @@ struct HomeView: View {
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.36), value: sidebarOpen)
         .preferredColorScheme(theme.scheme)
+        .tint(colors.text)
         .dynamicTypeSize(textSize.dynamicType)
         .sheet(isPresented: $showSettings) {
             SettingsView()
@@ -366,7 +367,6 @@ struct HomeScreen: View {
     var body: some View {
         ZStack {
             colors.background.ignoresSafeArea()
-            HomeGlow(colors: colors).ignoresSafeArea()
             VStack(spacing: 0) {
                 if messages.isEmpty {
                     welcome
@@ -528,8 +528,8 @@ struct HomeScreen: View {
             field
             sendButton
         }
-        .padding(.leading, 18)
-        .padding(.trailing, 8)
+        .padding(.leading, 26)
+        .padding(.trailing, 10)
         .frame(maxWidth: .infinity)
         .frame(minHeight: composerHeight)
     }
@@ -540,7 +540,7 @@ struct HomeScreen: View {
                 .modifier(ChipChrome(reduceTransparency: reduceTransparency, colors: colors))
         }
         .buttonStyle(.plain)
-        .padding(.top, 24)
+        .padding(.top, 16)
         .contentShape(Rectangle())
         .accessibilityLabel("Take a photo to check")
     }
@@ -551,7 +551,7 @@ struct HomeScreen: View {
                 .modifier(ChipChrome(reduceTransparency: reduceTransparency, colors: colors))
         }
         .buttonStyle(.plain)
-        .padding(.top, 24)
+        .padding(.top, 16)
         .contentShape(Rectangle())
         .accessibilityLabel(listening ? "Stop listening" : "Speak your question")
         .accessibilityValue(listening ? "Listening" : "")
@@ -567,7 +567,7 @@ struct HomeScreen: View {
         }
         .foregroundStyle(colors.text)
         .frame(maxWidth: .infinity)
-        .frame(minHeight: 48)
+        .frame(minHeight: 56)
     }
 
     private var field: some View {
@@ -594,47 +594,18 @@ struct HomeScreen: View {
             }
         } label: {
             Image(systemName: "arrow.up")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(canSend ? Color.white : colors.sendArrowDisabled)
-                .frame(width: 34, height: 34)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(canSend ? colors.onChat : colors.sendArrowDisabled)
+                .frame(width: 52, height: 52)
                 .background(canSend ? colors.chat : colors.sendFillDisabled, in: Circle())
-                .padding(19)
+                .padding(10)
                 .contentShape(Rectangle())
-                .padding(-19)
+                .padding(-10)
         }
         .buttonStyle(.plain)
         .fixedSize()
         .accessibilityLabel("Send")
         .accessibilityHint(canSend ? "Sends your question" : "Type a question or add a photo first")
-    }
-}
-
-struct HomeGlow: View {
-    let colors: QuinnPalette
-
-    var body: some View {
-        ZStack {
-            LinearGradient(
-                stops: [
-                    .init(color: colors.background, location: 0),
-                    .init(color: colors.background, location: 0.62),
-                    .init(color: colors.glowMid.opacity(0.40), location: 0.76),
-                    .init(color: colors.glowMid, location: 0.88),
-                    .init(color: colors.glow.opacity(0.92), location: 1),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            Ellipse()
-                .fill(colors.glow.opacity(0.55))
-                .frame(maxWidth: .infinity)
-                .frame(height: 180)
-                .blur(radius: 36)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .offset(y: 48)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -745,6 +716,7 @@ struct Sidebar: View {
                 reduceTransparency: reduceTransparency,
                 tint: colors.chat,
                 solid: colors.chat,
+                foreground: colors.onChat,
                 action: onNew
             )
             .fixedSize()
@@ -808,6 +780,7 @@ struct ChatPillButton: View {
     var reduceTransparency: Bool
     var tint: Color
     var solid: Color
+    var foreground: Color
     var action: () -> Void
 
     @ScaledMetric(relativeTo: .body) private var textSize: CGFloat = 17
@@ -832,7 +805,7 @@ struct ChatPillButton: View {
             Text("Chat")
                 .font(.system(size: textSize, weight: .semibold))
         }
-        .foregroundStyle(Color.white)
+        .foregroundStyle(foreground)
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
     }
@@ -880,7 +853,7 @@ struct FieldChrome: ViewModifier {
                     Capsule().strokeBorder(colors.stroke, lineWidth: 1)
                 }
         } else {
-            content.glassEffect(.regular.tint(colors.pillTint).interactive(), in: .capsule)
+            content.glassEffect(.regular.interactive(), in: .capsule)
         }
     }
 }
@@ -1014,6 +987,7 @@ struct SettingsView: View {
             }
         }
         .preferredColorScheme(chosen.scheme)
+        .tint(colors.text)
         .dynamicTypeSize(textSize.dynamicType)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
