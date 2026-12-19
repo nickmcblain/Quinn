@@ -1,74 +1,68 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-import { verifyAppAttest } from "./attest";
-import { json } from "./http";
-import { buildUpstreamRequest } from "./multimodal";
+import { fail, json } from "./http.js";
+import { USER_MESSAGES } from "./messages.js";
+import { askOpenRouter, type OpenRouterOptions } from "./openrouter.js";
 import {
   DAILY_QUERY_CAP,
   USAGE_TTL_SECONDS,
-  decideQuota,
   londonDay,
-  readUsageCount,
   usageKey,
   type UsageStore,
-} from "./quota";
-import { validateAsk } from "./validate";
+} from "./quota.js";
+import { validateAsk, type ValidationFailure } from "./validate.js";
 
 /** Large enough for a compressed photo, still bounded. */
 export const MAX_BODY_BYTES = 2_500_000;
-const SPOKEN_STUB = "I'm here. I can't answer that yet.";
 
-export async function handleAsk(
-  request: Request,
-  store: UsageStore,
-  now: Date = new Date(),
-): Promise<Response> {
+export type AskDeps = {
+  store: UsageStore;
+  openRouter: OpenRouterOptions;
+  now?: Date;
+};
+
+export async function handleAsk(request: Request, deps: AskDeps): Promise<Response> {
   if (request.method !== "POST") {
-    return json({ error: "method_not_allowed" }, 405);
+    return fail(405, USER_MESSAGES.method);
   }
 
   const body = await readBody(request);
   if (body === "too_large") {
-    return json({ error: "payload_too_large" }, 413);
+    return fail(413, USER_MESSAGES.payloadTooLarge);
   }
   if (body === "invalid_json") {
-    return json({ error: "invalid_json" }, 400);
+    return fail(400, USER_MESSAGES.invalidJson);
   }
 
   const parsed = validateAsk(body);
   if (!parsed.ok) {
-    return json({ error: parsed.error }, 400);
+    return fail(statusFor(parsed.error), messageFor(parsed.error));
   }
 
-  // Built now so photo-only and photo-plus-text requests are ready for a later live call.
-  // The worker still returns the stand-in reply and does not send the picture anywhere.
-  buildUpstreamRequest(parsed.value);
+  const apiKey = deps.openRouter.apiKey?.trim() ?? "";
+  if (apiKey === "") {
+    return fail(503, USER_MESSAGES.notReady);
+  }
 
-  // Not yet implemented. The result is reported and the request continues.
-  const attest = verifyAppAttest(parsed.value.attestToken);
-
+  const now = deps.now ?? new Date();
   const key = usageKey(parsed.value.deviceId, londonDay(now));
-  const reading = readUsageCount(await store.get(key));
-  if (!reading.ok) {
-    return json({ error: "daily_cap", limit: DAILY_QUERY_CAP }, 429);
+  const quota = await deps.store.consume(key, DAILY_QUERY_CAP, USAGE_TTL_SECONDS, now.getTime());
+  if (!quota.allowed) {
+    return fail(429, USER_MESSAGES.dailyCap);
   }
 
-  const decision = decideQuota(reading.count);
-  if (!decision.allowed) {
-    return json({ error: "daily_cap", limit: DAILY_QUERY_CAP }, 429);
+  const upstream = await askOpenRouter(parsed.value, deps.openRouter);
+  if (!upstream.ok) {
+    return fail(upstream.status, upstream.status === 503 ? USER_MESSAGES.notReady : USER_MESSAGES.upstream);
   }
-
-  // Read-then-write. Two requests at the same moment can both pass.
-  await store.put(key, String(decision.count), { expirationTtl: USAGE_TTL_SECONDS });
 
   return json({
-    answer: SPOKEN_STUB,
-    remaining: DAILY_QUERY_CAP - decision.count,
-    attest: attest.status,
+    answer: upstream.answer,
+    remaining: quota.remaining,
   });
 }
 
-async function readBody(request: Request): Promise<unknown | "too_large" | "invalid_json"> {
+export async function readBody(request: Request): Promise<unknown | "too_large" | "invalid_json"> {
   const declared = request.headers.get("content-length");
   if (declared !== null) {
     const size = Number(declared);
@@ -86,5 +80,35 @@ async function readBody(request: Request): Promise<unknown | "too_large" | "inva
     return JSON.parse(text) as unknown;
   } catch {
     return "invalid_json";
+  }
+}
+
+function statusFor(error: ValidationFailure): number {
+  if (error === "photo_too_large") {
+    return 413;
+  }
+  return 400;
+}
+
+function messageFor(error: ValidationFailure): string {
+  switch (error) {
+    case "invalid_json":
+      return USER_MESSAGES.invalidJson;
+    case "missing_device":
+      return USER_MESSAGES.missingDevice;
+    case "bad_device":
+      return USER_MESSAGES.badDevice;
+    case "missing_question":
+      return USER_MESSAGES.missingQuestion;
+    case "question_too_long":
+      return USER_MESSAGES.questionTooLong;
+    case "bad_history":
+      return USER_MESSAGES.badHistory;
+    case "bad_photo":
+      return USER_MESSAGES.badPhoto;
+    case "unsupported_photo":
+      return USER_MESSAGES.unsupportedPhoto;
+    case "photo_too_large":
+      return USER_MESSAGES.photoTooLarge;
   }
 }

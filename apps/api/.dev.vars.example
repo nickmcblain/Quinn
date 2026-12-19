@@ -1,3 +1,8 @@
-# The local stub needs no secrets.
-# If a later change adds one, copy this file to .dev.vars and fill it in there.
-# Do not commit .dev.vars.
+# Copy to .env for local runs. Do not commit .env or real keys.
+# Railway should hold OPENROUTER_API_KEY as a service variable.
+
+OPENROUTER_API_KEY=
+# Optional. Defaults to google/gemini-2.5-flash
+# OPENROUTER_MODEL=google/gemini-2.5-flash
+# Optional. Railway sets PORT. Local default is 8787.
+# PORT=8787

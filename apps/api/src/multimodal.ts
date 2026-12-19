@@ -1,48 +1,65 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-import { PHOTO_ONLY_QUESTION, SYSTEM_INSTRUCTION } from "./prompt";
-import type { AskImage, AskInput } from "./validate";
+import { PHOTO_ONLY_QUESTION, SYSTEM_INSTRUCTION } from "./prompt.js";
+import type { AskInput, AskPhoto, HistoryTurn } from "./validate.js";
 
-export type TextPart = { text: string };
-export type ImagePart = { inlineData: { mimeType: string; data: string } };
-export type UpstreamPart = TextPart | ImagePart;
+export type TextPart = { type: "text"; text: string };
+export type ImagePart = { type: "image_url"; image_url: { url: string } };
+export type ContentPart = TextPart | ImagePart;
 
-export type UpstreamRequest = {
-  systemInstruction: string;
-  contents: Array<{
-    role: "user";
-    parts: UpstreamPart[];
-  }>;
+export type ChatMessage = {
+  role: "system" | "user" | "assistant";
+  content: string | ContentPart[];
 };
 
-export function questionForAsk(input: Pick<AskInput, "question" | "image">): string {
+export type OpenRouterRequest = {
+  model: string;
+  messages: ChatMessage[];
+};
+
+export function questionForAsk(input: Pick<AskInput, "question" | "photo">): string {
   const trimmed = input.question.trim();
   if (trimmed !== "") {
     return trimmed;
   }
-  if (input.image !== undefined) {
+  if (input.photo !== undefined) {
     return PHOTO_ONLY_QUESTION;
   }
   return "";
 }
 
-export function buildUpstreamRequest(input: Pick<AskInput, "question" | "image">): UpstreamRequest {
-  const parts: UpstreamPart[] = [];
-  if (input.image !== undefined) {
-    parts.push(imagePart(input.image));
+export function buildOpenRouterRequest(
+  input: Pick<AskInput, "question" | "photo" | "history">,
+  model: string,
+): OpenRouterRequest {
+  const messages: ChatMessage[] = [{ role: "system", content: SYSTEM_INSTRUCTION }];
+  for (const turn of input.history) {
+    messages.push(historyMessage(turn));
   }
-  parts.push({ text: questionForAsk(input) });
-  return {
-    systemInstruction: SYSTEM_INSTRUCTION,
-    contents: [{ role: "user", parts }],
-  };
+  messages.push({
+    role: "user",
+    content: userContent(input),
+  });
+  return { model, messages };
 }
 
-function imagePart(image: AskImage): ImagePart {
+function historyMessage(turn: HistoryTurn): ChatMessage {
+  return { role: turn.role, content: turn.text };
+}
+
+function userContent(input: Pick<AskInput, "question" | "photo">): string | ContentPart[] {
+  const text = questionForAsk(input);
+  if (input.photo === undefined) {
+    return text;
+  }
+  return [{ type: "text", text }, imagePart(input.photo)];
+}
+
+function imagePart(photo: AskPhoto): ImagePart {
   return {
-    inlineData: {
-      mimeType: image.mimeType,
-      data: image.data,
+    type: "image_url",
+    image_url: {
+      url: `data:${photo.mimeType};base64,${photo.base64}`,
     },
   };
 }

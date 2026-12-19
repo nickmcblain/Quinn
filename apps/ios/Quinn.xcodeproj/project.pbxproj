@@ -16,6 +16,7 @@
 		9D04BB933E07BF77446F40BD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AF9995435BFA4C00E351DB30 /* Assets.xcassets */; };
 		CAB906238E6A00E10AC6ADDF /* ConversationLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45172F3E768A14B7147C7996 /* ConversationLog.swift */; };
 		E00C800418F936D7BA624D61 /* QuinnApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E413043A2EFC42941DEBA25 /* QuinnApp.swift */; };
+		F7A18C2D4B6E9051A3C84D12 /* QuinnAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A91C4E7B2D8056F3C14A9E20 /* QuinnAPIClient.swift */; };
 		EFD65A55E895405DD8B05806 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C791E8C49343A38DA2C7B88 /* Palette.swift */; };
 /* End PBXBuildFile section */
 
@@ -27,6 +28,7 @@
 		3E6824C76E303EEC765AA72A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		45172F3E768A14B7147C7996 /* ConversationLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationLog.swift; sourceTree = "<group>"; };
 		4E413043A2EFC42941DEBA25 /* QuinnApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuinnApp.swift; sourceTree = "<group>"; };
+		A91C4E7B2D8056F3C14A9E20 /* QuinnAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuinnAPIClient.swift; sourceTree = "<group>"; };
 		81A31D7630B70FEC9FDB21DD /* GeneratedTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratedTokens.swift; sourceTree = "<group>"; };
 		845406D9792DF016F0348F6C /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		8C791E8C49343A38DA2C7B88 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
@@ -63,6 +65,7 @@
 				8C791E8C49343A38DA2C7B88 /* Palette.swift */,
 				2C3D4E5F60718293A4B5C6D7 /* PhotoPrep.swift */,
 				4E413043A2EFC42941DEBA25 /* QuinnApp.swift */,
+				A91C4E7B2D8056F3C14A9E20 /* QuinnAPIClient.swift */,
 				1B2C3D4E5F60718293A4B5C6 /* ReadAloud.swift */,
 				0A1B2C3D4E5F60718293A4B5 /* SpeechDictation.swift */,
 			);
@@ -147,6 +150,7 @@
 				EFD65A55E895405DD8B05806 /* Palette.swift in Sources */,
 				3C4D5E6F708192A3B4C5D6E7 /* PhotoPrep.swift in Sources */,
 				E00C800418F936D7BA624D61 /* QuinnApp.swift in Sources */,
+				F7A18C2D4B6E9051A3C84D12 /* QuinnAPIClient.swift in Sources */,
 				2B3C4D5E6F708192A3B4C5D6 /* ReadAloud.swift in Sources */,
 				1A2B3C4D5E6F708192A3B4C5 /* SpeechDictation.swift in Sources */,
 			);
@@ -234,6 +238,7 @@
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Quinn uses the microphone so you can speak your question instead of typing.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Quinn can use a photo from your library so you can show a letter, bill, or screen.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Quinn turns your speech into your question so you can ask without typing.";
+				INFOPLIST_KEY_QUINN_API_BASE_URL = "https://quinn-api-production.up.railway.app";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -320,6 +325,7 @@
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Quinn uses the microphone so you can speak your question instead of typing.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Quinn can use a photo from your library so you can show a letter, bill, or screen.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Quinn turns your speech into your question so you can ask without typing.";
+				INFOPLIST_KEY_QUINN_API_BASE_URL = "https://quinn-api-production.up.railway.app";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (

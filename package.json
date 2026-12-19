@@ -2,12 +2,11 @@
   "name": "quinn",
   "private": true,
   "workspaces": [
-    "apps/api",
     "packages/design-tokens"
   ],
   "scripts": {
     "generate": "npm run generate --workspace @quinn/design-tokens",
-    "test": "npm test --workspace @quinn/api",
-    "typecheck": "npm run typecheck --workspace @quinn/api"
+    "test": "bun test --cwd apps/api",
+    "typecheck": "bunx tsc --noEmit -p apps/api"
   }
 }

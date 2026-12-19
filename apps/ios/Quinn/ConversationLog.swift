@@ -2,7 +2,7 @@
 
 import Foundation
 
-/// On-device chats only. Nothing here is sent to the server.
+/// On-device chats. Questions are sent so Quinn can answer, then saved here.
 struct ConversationLog: Codable, Equatable {
     var conversations: [Conversation]
     var activeId: UUID?
@@ -27,13 +27,6 @@ struct ChatLine: Codable, Equatable, Identifiable {
     var sentAt: Date
     var photoJPEG: Data? = nil
 }
-
-/// Same stand-in sentence as the worker. The phone does not call the worker.
-let localStubReply = "I'm here. I can't answer that yet."
-
-/// Honest stand-in when a photo is sent before picture answers are wired up.
-let localPhotoStubReply =
-    "Thank you for the photo. I can't look at pictures on this phone yet. Please type what you would like help with."
 
 /// First thing someone sees on a blank chat.
 let firstOpenGreeting =
@@ -124,14 +117,10 @@ func sendQuestion(
         return log
     }
     let shown = text.isEmpty ? "Photo" : text
-    return appendExchange(shown, photoJPEG: photoJPEG, log: log, now: now)
+    return appendUserQuestion(shown, photoJPEG: photoJPEG, log: log, now: now)
 }
 
-func localReply(hasPhoto: Bool) -> String {
-    hasPhoto ? localPhotoStubReply : localStubReply
-}
-
-func appendExchange(
+func appendUserQuestion(
     _ text: String,
     photoJPEG: Data? = nil,
     log: ConversationLog,
@@ -139,15 +128,8 @@ func appendExchange(
 ) -> ConversationLog {
     var next = retireIfIdle(log, now: now, idle: conversationIdleSeconds)
     let question = ChatLine(id: UUID(), fromQuinn: false, text: text, sentAt: now, photoJPEG: photoJPEG)
-    let reply = ChatLine(
-        id: UUID(),
-        fromQuinn: true,
-        text: localReply(hasPhoto: photoJPEG != nil),
-        sentAt: now
-    )
     if let id = next.activeId, let index = next.conversations.firstIndex(where: { $0.id == id }) {
         next.conversations[index].messages.append(question)
-        next.conversations[index].messages.append(reply)
         next.conversations[index].updatedAt = now
         return next
     }
@@ -155,11 +137,38 @@ func appendExchange(
         id: UUID(),
         title: conversationTitle(text),
         updatedAt: now,
-        messages: [question, reply]
+        messages: [question]
     )
     next.conversations.append(created)
     next.activeId = created.id
     return next
+}
+
+func appendQuinnReply(
+    _ text: String,
+    to conversationId: UUID,
+    log: ConversationLog,
+    now: Date
+) -> ConversationLog {
+    var next = log
+    guard let index = next.conversations.firstIndex(where: { $0.id == conversationId }) else {
+        return log
+    }
+    let reply = ChatLine(id: UUID(), fromQuinn: true, text: text, sentAt: now)
+    next.conversations[index].messages.append(reply)
+    next.conversations[index].updatedAt = now
+    return next
+}
+
+func historyTurns(in log: ConversationLog, limit: Int = 12) -> [(role: String, text: String)] {
+    let messages = activeConversation(in: log)?.messages ?? []
+    return messages.suffix(limit).compactMap { line in
+        let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else {
+            return nil
+        }
+        return (role: line.fromQuinn ? "assistant" : "user", text: text)
+    }
 }
 
 func conversationTitle(_ text: String) -> String {

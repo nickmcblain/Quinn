@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-import { describe, expect, it } from "vitest";
-import { PHOTO_ONLY_QUESTION, SYSTEM_INSTRUCTION } from "../src/prompt";
+import { describe, expect, it } from "bun:test";
+import { USER_MESSAGES } from "../src/messages.js";
+import { PHOTO_ONLY_QUESTION, SYSTEM_INSTRUCTION } from "../src/prompt.js";
 
 const banned = ["LLM", "prompt", "token", "AI model", "hallucination"];
 
@@ -31,7 +32,7 @@ describe("SYSTEM_INSTRUCTION", () => {
   });
 
   it("does not use technical computing words", () => {
-    const haystack = `${SYSTEM_INSTRUCTION}\n${PHOTO_ONLY_QUESTION}`.toLowerCase();
+    const haystack = `${SYSTEM_INSTRUCTION}\n${PHOTO_ONLY_QUESTION}\n${Object.values(USER_MESSAGES).join("\n")}`.toLowerCase();
     for (const word of banned) {
       expect(haystack).not.toContain(word.toLowerCase());
     }

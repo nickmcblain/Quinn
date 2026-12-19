@@ -3,10 +3,13 @@
 export const DAILY_QUERY_CAP = 35;
 export const USAGE_TTL_SECONDS = 60 * 60 * 48;
 
-/** The subset of KV this worker uses. */
+export type QuotaDecision =
+  | { allowed: true; count: number; remaining: number }
+  | { allowed: false; count: number };
+
+/** In-memory daily counts. consume() is atomic for one process. */
 export interface UsageStore {
-  get(key: string): Promise<string | null>;
-  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  consume(key: string, cap: number, ttlSeconds: number, nowMs?: number): Promise<QuotaDecision>;
 }
 
 export function usageKey(deviceId: string, day: string): string {
@@ -57,4 +60,54 @@ export function readUsageCount(
     return { ok: false };
   }
   return { ok: true, count };
+}
+
+type StoredCount = {
+  value: string;
+  expiresAt: number;
+};
+
+export function memoryUsageStore(): UsageStore & {
+  saved: Map<string, StoredCount>;
+} {
+  const saved = new Map<string, StoredCount>();
+  let chain = Promise.resolve();
+
+  function locked<T>(work: () => T): Promise<T> {
+    const run = chain.then(work, work);
+    chain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  return {
+    saved,
+    consume(key, cap, ttlSeconds, nowMs = Date.now()) {
+      return locked(() => {
+        const current = saved.get(key);
+        if (current !== undefined && current.expiresAt <= nowMs) {
+          saved.delete(key);
+        }
+        const reading = readUsageCount(saved.get(key)?.value ?? null);
+        if (!reading.ok) {
+          return { allowed: false, count: cap };
+        }
+        const decision = decideQuota(reading.count, cap);
+        if (!decision.allowed) {
+          return { allowed: false, count: decision.count };
+        }
+        saved.set(key, {
+          value: String(decision.count),
+          expiresAt: nowMs + ttlSeconds * 1000,
+        });
+        return {
+          allowed: true,
+          count: decision.count,
+          remaining: cap - decision.count,
+        };
+      });
+    },
+  };
 }

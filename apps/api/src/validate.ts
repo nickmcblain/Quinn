@@ -4,22 +4,28 @@ export const MAX_QUESTION_CHARS = 500;
 export const MAX_DEVICE_ID_CHARS = 128;
 export const MAX_IMAGE_BYTES = 1_500_000;
 export const MAX_IMAGE_BASE64_CHARS = Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 4;
+export const MAX_HISTORY_TURNS = 16;
+export const MAX_HISTORY_CHARS = 2_000;
 
-const MAX_ATTEST_CHARS = 4096;
 const DEVICE_ID = /^[A-Za-z0-9._-]{1,128}$/;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png"]);
 
-export type AskImage = {
+export type AskPhoto = {
   mimeType: "image/jpeg" | "image/png";
-  data: string;
+  base64: string;
+};
+
+export type HistoryTurn = {
+  role: "user" | "assistant";
+  text: string;
 };
 
 export type AskInput = {
   deviceId: string;
   question: string;
-  image?: AskImage;
-  attestToken?: string;
+  photo?: AskPhoto;
+  history: HistoryTurn[];
 };
 
 export type ValidationFailure =
@@ -28,10 +34,10 @@ export type ValidationFailure =
   | "bad_device"
   | "missing_question"
   | "question_too_long"
-  | "bad_attest"
-  | "bad_image"
-  | "unsupported_image"
-  | "image_too_large";
+  | "bad_history"
+  | "bad_photo"
+  | "unsupported_photo"
+  | "photo_too_large";
 
 export type ValidationResult =
   | { ok: true; value: AskInput }
@@ -46,7 +52,7 @@ export function validateAsk(body: unknown): ValidationResult {
     return { ok: false, error: "invalid_json" };
   }
 
-  const { deviceId, question, attestToken, image } = body;
+  const { deviceId, question, photo, history } = body;
 
   if (typeof deviceId !== "string" || deviceId.trim() === "") {
     return { ok: false, error: "missing_device" };
@@ -55,18 +61,19 @@ export function validateAsk(body: unknown): ValidationResult {
     return { ok: false, error: "bad_device" };
   }
 
-  const parsedImage = parseImage(image);
-  if (!parsedImage.ok) {
-    return parsedImage;
+  const parsedPhoto = parsePhoto(photo);
+  if (!parsedPhoto.ok) {
+    return parsedPhoto;
   }
 
-  const parsedQuestion = parseQuestion(question, parsedImage.value !== undefined);
+  const parsedQuestion = parseQuestion(question, parsedPhoto.value !== undefined);
   if (!parsedQuestion.ok) {
     return parsedQuestion;
   }
 
-  if (attestToken !== undefined && (typeof attestToken !== "string" || attestToken.length > MAX_ATTEST_CHARS)) {
-    return { ok: false, error: "bad_attest" };
+  const parsedHistory = parseHistory(history);
+  if (!parsedHistory.ok) {
+    return parsedHistory;
   }
 
   return {
@@ -74,18 +81,18 @@ export function validateAsk(body: unknown): ValidationResult {
     value: {
       deviceId,
       question: parsedQuestion.value,
-      ...(parsedImage.value !== undefined ? { image: parsedImage.value } : {}),
-      ...(typeof attestToken === "string" ? { attestToken } : {}),
+      history: parsedHistory.value,
+      ...(parsedPhoto.value !== undefined ? { photo: parsedPhoto.value } : {}),
     },
   };
 }
 
 function parseQuestion(
   question: unknown,
-  hasImage: boolean,
+  hasPhoto: boolean,
 ): { ok: true; value: string } | { ok: false; error: ValidationFailure } {
   if (question === undefined || question === null) {
-    if (hasImage) {
+    if (hasPhoto) {
       return { ok: true, value: "" };
     }
     return { ok: false, error: "missing_question" };
@@ -95,7 +102,7 @@ function parseQuestion(
   }
   const trimmed = question.trim();
   if (trimmed === "") {
-    if (hasImage) {
+    if (hasPhoto) {
       return { ok: true, value: "" };
     }
     return { ok: false, error: "missing_question" };
@@ -106,48 +113,88 @@ function parseQuestion(
   return { ok: true, value: trimmed };
 }
 
-function parseImage(
-  image: unknown,
-): { ok: true; value: AskImage | undefined } | { ok: false; error: ValidationFailure } {
-  if (image === undefined || image === null) {
+function parseHistory(
+  history: unknown,
+): { ok: true; value: HistoryTurn[] } | { ok: false; error: ValidationFailure } {
+  if (history === undefined || history === null) {
+    return { ok: true, value: [] };
+  }
+  if (!Array.isArray(history) || history.length > MAX_HISTORY_TURNS) {
+    return { ok: false, error: "bad_history" };
+  }
+
+  const turns: HistoryTurn[] = [];
+  for (const item of history) {
+    if (!isRecord(item) || typeof item.text !== "string") {
+      return { ok: false, error: "bad_history" };
+    }
+    const role = normaliseRole(item.role);
+    if (role === undefined) {
+      return { ok: false, error: "bad_history" };
+    }
+    const text = item.text.trim();
+    if (text === "" || text.length > MAX_HISTORY_CHARS) {
+      return { ok: false, error: "bad_history" };
+    }
+    turns.push({ role, text });
+  }
+  return { ok: true, value: turns };
+}
+
+function normaliseRole(role: unknown): HistoryTurn["role"] | undefined {
+  if (role === "user") {
+    return "user";
+  }
+  if (role === "assistant" || role === "quinn") {
+    return "assistant";
+  }
+  return undefined;
+}
+
+function parsePhoto(
+  photo: unknown,
+): { ok: true; value: AskPhoto | undefined } | { ok: false; error: ValidationFailure } {
+  if (photo === undefined || photo === null) {
     return { ok: true, value: undefined };
   }
-  if (!isRecord(image)) {
-    return { ok: false, error: "bad_image" };
+  if (!isRecord(photo)) {
+    return { ok: false, error: "bad_photo" };
   }
 
-  const mimeType = typeof image.mimeType === "string" ? image.mimeType.trim().toLowerCase() : "";
-  if (mimeType === "" || typeof image.data !== "string") {
-    return { ok: false, error: "bad_image" };
+  const mimeType = typeof photo.mimeType === "string" ? photo.mimeType.trim().toLowerCase() : "";
+  if (mimeType === "" || typeof photo.base64 !== "string") {
+    return { ok: false, error: "bad_photo" };
   }
   if (!ALLOWED_IMAGE_MIME.has(mimeType)) {
-    return { ok: false, error: "unsupported_image" };
+    return { ok: false, error: "unsupported_photo" };
   }
 
-  const data = image.data.replace(/\s+/g, "");
-  if (data === "" || data.length > MAX_IMAGE_BASE64_CHARS || data.length % 4 !== 0 || !BASE64.test(data)) {
-    return { ok: false, error: data.length > MAX_IMAGE_BASE64_CHARS ? "image_too_large" : "bad_image" };
+  const base64 = photo.base64.replace(/\s+/g, "");
+  if (
+    base64 === "" ||
+    base64.length > MAX_IMAGE_BASE64_CHARS ||
+    base64.length % 4 !== 0 ||
+    !BASE64.test(base64)
+  ) {
+    return { ok: false, error: base64.length > MAX_IMAGE_BASE64_CHARS ? "photo_too_large" : "bad_photo" };
   }
 
-  const bytes = decodeBase64(data);
-  if (bytes === null) {
-    return { ok: false, error: "bad_image" };
-  }
-  if (bytes.byteLength === 0) {
-    return { ok: false, error: "bad_image" };
+  const bytes = decodeBase64(base64);
+  if (bytes === null || bytes.byteLength === 0) {
+    return { ok: false, error: "bad_photo" };
   }
   if (bytes.byteLength > MAX_IMAGE_BYTES) {
-    return { ok: false, error: "image_too_large" };
+    return { ok: false, error: "photo_too_large" };
   }
   if (!matchesMime(bytes, mimeType)) {
-    return { ok: false, error: "bad_image" };
+    return { ok: false, error: "bad_photo" };
   }
 
   return {
     ok: true,
     value: {
-      mimeType: mimeType as AskImage["mimeType"],
-      data,
+      mimeType: mimeType as AskPhoto["mimeType"],
+      base64,
     },
   };
 }
