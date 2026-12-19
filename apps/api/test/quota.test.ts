@@ -3,11 +3,13 @@
 import { describe, expect, it } from "vitest";
 import {
   DAILY_QUERY_CAP,
+  USAGE_TTL_SECONDS,
   decideQuota,
   londonDay,
+  memoryUsageStore,
   readUsageCount,
   usageKey,
-} from "../src/quota";
+} from "../src/quota.js";
 
 describe("decideQuota", () => {
   it("starts at one when nothing is stored", () => {
@@ -47,5 +49,20 @@ describe("usageKey and londonDay", () => {
   it("uses the London calendar, including British Summer Time", () => {
     expect(londonDay(new Date("2026-12-17T12:00:00Z"))).toBe("2026-12-17");
     expect(londonDay(new Date("2026-07-01T23:30:00Z"))).toBe("2026-07-02");
+  });
+});
+
+describe("memoryUsageStore", () => {
+  it("counts each accepted question and then refuses", async () => {
+    const store = memoryUsageStore();
+    const key = usageKey("phone-1", "2026-12-17");
+    const first = await store.consume(key, DAILY_QUERY_CAP, USAGE_TTL_SECONDS);
+    expect(first).toEqual({ allowed: true, count: 1, remaining: 34 });
+    for (let i = 2; i <= 35; i += 1) {
+      const next = await store.consume(key, DAILY_QUERY_CAP, USAGE_TTL_SECONDS);
+      expect(next.allowed).toBe(true);
+    }
+    const blocked = await store.consume(key, DAILY_QUERY_CAP, USAGE_TTL_SECONDS);
+    expect(blocked.allowed).toBe(false);
   });
 });

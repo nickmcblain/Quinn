@@ -1,35 +1,38 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 import { describe, expect, it } from "vitest";
-import { buildUpstreamRequest, questionForAsk } from "../src/multimodal";
-import { PHOTO_ONLY_QUESTION, SYSTEM_INSTRUCTION } from "../src/prompt";
-import { TINY_JPEG_BASE64 } from "./pictures";
+import { buildOpenRouterRequest, questionForAsk } from "../src/multimodal.js";
+import { PHOTO_ONLY_QUESTION, SYSTEM_INSTRUCTION } from "../src/prompt.js";
+import { TINY_JPEG_BASE64 } from "./pictures.js";
 
-const image = { mimeType: "image/jpeg" as const, data: TINY_JPEG_BASE64 };
+const photo = { mimeType: "image/jpeg" as const, base64: TINY_JPEG_BASE64 };
+const model = "google/gemini-2.5-flash";
 
-describe("buildUpstreamRequest", () => {
+describe("buildOpenRouterRequest", () => {
   it("sends a typed question as text only", () => {
-    expect(buildUpstreamRequest({ question: "Where is the post office?" })).toEqual({
-      systemInstruction: SYSTEM_INSTRUCTION,
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: "Where is the post office?" }],
-        },
+    expect(buildOpenRouterRequest({ question: "Where is the post office?", history: [] }, model)).toEqual({
+      model,
+      messages: [
+        { role: "system", content: SYSTEM_INSTRUCTION },
+        { role: "user", content: "Where is the post office?" },
       ],
     });
   });
 
   it("defaults a photo with no question to a plain description request", () => {
-    expect(questionForAsk({ question: "", image })).toBe(PHOTO_ONLY_QUESTION);
-    expect(buildUpstreamRequest({ question: "  ", image })).toEqual({
-      systemInstruction: SYSTEM_INSTRUCTION,
-      contents: [
+    expect(questionForAsk({ question: "", photo })).toBe(PHOTO_ONLY_QUESTION);
+    expect(buildOpenRouterRequest({ question: "  ", photo, history: [] }, model)).toEqual({
+      model,
+      messages: [
+        { role: "system", content: SYSTEM_INSTRUCTION },
         {
           role: "user",
-          parts: [
-            { inlineData: { mimeType: "image/jpeg", data: TINY_JPEG_BASE64 } },
-            { text: PHOTO_ONLY_QUESTION },
+          content: [
+            { type: "text", text: PHOTO_ONLY_QUESTION },
+            {
+              type: "image_url",
+              image_url: { url: `data:image/jpeg;base64,${TINY_JPEG_BASE64}` },
+            },
           ],
         },
       ],
@@ -38,18 +41,26 @@ describe("buildUpstreamRequest", () => {
 
   it("keeps the typed question when a photo is attached", () => {
     expect(
-      buildUpstreamRequest({
-        question: "Is this parking sign for residents only?",
-        image,
-      }),
+      buildOpenRouterRequest(
+        {
+          question: "Is this parking sign for residents only?",
+          photo,
+          history: [],
+        },
+        model,
+      ),
     ).toEqual({
-      systemInstruction: SYSTEM_INSTRUCTION,
-      contents: [
+      model,
+      messages: [
+        { role: "system", content: SYSTEM_INSTRUCTION },
         {
           role: "user",
-          parts: [
-            { inlineData: { mimeType: "image/jpeg", data: TINY_JPEG_BASE64 } },
-            { text: "Is this parking sign for residents only?" },
+          content: [
+            { type: "text", text: "Is this parking sign for residents only?" },
+            {
+              type: "image_url",
+              image_url: { url: `data:image/jpeg;base64,${TINY_JPEG_BASE64}` },
+            },
           ],
         },
       ],

@@ -6,7 +6,7 @@ export const PHOTO_ONLY_QUESTION =
 
 /**
  * Instructions for Quinn's replies.
- * Kept on the worker so every answer follows the same calm UK English.
+ * Kept on the server so every answer follows the same calm UK English.
  */
 export const SYSTEM_INSTRUCTION = `You are Quinn, a calm helper for everyday life in the United Kingdom.
 

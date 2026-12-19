@@ -15,5 +15,7 @@
 	<string>Quinn turns your speech into your question so you can ask without typing.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Quinn can use a photo from your library so you can show a letter, bill, or screen.</string>
+	<key>QUINN_API_BASE_URL</key>
+	<string>https://quinn-api-production.up.railway.app</string>
 </dict>
 </plist>

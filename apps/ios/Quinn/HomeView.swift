@@ -21,6 +21,8 @@ struct HomeView: View {
     @State private var showLibrary = false
     @State private var showPhotoChoices = false
     @State private var notice: String?
+    @State private var asking = false
+    @State private var thinkingConversationId: UUID?
     @State private var loaded = false
     @State private var showSettings: Bool
     @State private var demoStarted = false
@@ -56,6 +58,8 @@ struct HomeView: View {
                 draft: $draft,
                 attachedPhoto: attachedPhoto,
                 listening: listening,
+                asking: asking,
+                thinking: thinkingConversationId != nil && thinkingConversationId == log.activeId,
                 speakingLineId: speakingLineId,
                 reduceMotion: reduceMotion,
                 reduceTransparency: reduceTransparency,
@@ -239,21 +243,48 @@ struct HomeView: View {
     }
 
     private func sendDraft() {
+        guard !asking else {
+            return
+        }
         if listening {
             stopListening(keepText: true)
         }
         reader.stop()
         let photo = attachedPhoto
         let spoken = askedBySpeak
+        let question = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let history = historyTurns(in: log).map { QuinnHistoryTurn(role: $0.role, text: $0.text) }
         let next = sendQuestion(draft, photoJPEG: photo, log: log, now: Date())
-        if next != log {
-            draft = ""
-            attachedPhoto = nil
-            askedBySpeak = false
-            listening = false
-            commit(next)
-            if spoken, let reply = latestQuinnLine(in: next) {
-                reader.speak(reply.text, lineId: reply.id)
+        guard next != log, let conversationId = next.activeId else {
+            return
+        }
+        draft = ""
+        attachedPhoto = nil
+        askedBySpeak = false
+        listening = false
+        asking = true
+        thinkingConversationId = conversationId
+        commit(next)
+        Task { @MainActor in
+            let outcome = await askQuinn(question: question, photoJPEG: photo, history: history)
+            asking = false
+            if thinkingConversationId == conversationId {
+                thinkingConversationId = nil
+            }
+            let reply: String
+            let readAloud: Bool
+            switch outcome {
+            case .answered(let answer):
+                reply = answer
+                readAloud = spoken
+            case .failed(let message):
+                reply = message
+                readAloud = false
+            }
+            let updated = appendQuinnReply(reply, to: conversationId, log: log, now: Date())
+            commit(updated)
+            if readAloud, let line = updated.conversations.first(where: { $0.id == conversationId })?.messages.last {
+                reader.speak(line.text, lineId: line.id)
             }
         }
     }
@@ -339,6 +370,8 @@ struct HomeScreen: View {
     @Binding var draft: String
     let attachedPhoto: Data?
     let listening: Bool
+    let asking: Bool
+    let thinking: Bool
     let speakingLineId: UUID?
     let reduceMotion: Bool
     let reduceTransparency: Bool
@@ -361,7 +394,7 @@ struct HomeScreen: View {
         !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
     private var canSend: Bool {
-        hasText || attachedPhoto != nil
+        !asking && (hasText || attachedPhoto != nil)
     }
 
     var body: some View {
@@ -413,17 +446,51 @@ struct HomeScreen: View {
     }
 
     private var transcript: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
-                ForEach(messages) { line in
-                    message(line)
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    ForEach(messages) { line in
+                        message(line)
+                            .id(line.id)
+                    }
+                    if thinking {
+                        thinkingRow
+                            .id("thinking")
+                    }
                 }
+                .padding(.horizontal, 18)
+                .padding(.top, 72)
+                .padding(.bottom, 8)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 8)
-            .padding(.bottom, 8)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: messages.count) { _, _ in
+                scrollToLatest(proxy)
+            }
+            .onChange(of: thinking) { _, _ in
+                scrollToLatest(proxy)
+            }
+            .onAppear {
+                scrollToLatest(proxy)
+            }
         }
-        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var thinkingRow: some View {
+        Text("Thinking...")
+            .font(.system(size: bodySize, weight: .medium))
+            .foregroundStyle(colors.text)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .accessibilityLabel("Thinking")
+    }
+
+    private func scrollToLatest(_ proxy: ScrollViewProxy) {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
+            if thinking {
+                proxy.scrollTo("thinking", anchor: .bottom)
+            } else if let id = messages.last?.id {
+                proxy.scrollTo(id, anchor: .bottom)
+            }
+        }
     }
 
     private func message(_ line: ChatLine) -> some View {

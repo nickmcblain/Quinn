@@ -27,9 +27,7 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate {
             return
         }
 
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
-        try? session.setActive(true)
+        prepareSpeaker()
 
         let utterance = AVSpeechUtterance(string: spoken)
         utterance.voice = britishVoice()
@@ -39,6 +37,15 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate {
         speakingLineId = lineId
         onChange?()
         speaker.speak(utterance)
+    }
+
+    /// Speak uses the microphone, which can leave playback on the quiet earpiece.
+    /// Switch back to the main speaker before every Listen or auto-read.
+    private func prepareSpeaker() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        try? session.setCategory(.playback, mode: .spokenAudio)
+        try? session.setActive(true)
     }
 
     func stop() {

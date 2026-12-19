@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 import { describe, expect, it } from "vitest";
-import { MAX_IMAGE_BYTES, MAX_QUESTION_CHARS, validateAsk } from "../src/validate";
-import { TINY_JPEG_BASE64, TINY_PNG_BASE64 } from "./pictures";
+import { MAX_IMAGE_BYTES, MAX_QUESTION_CHARS, validateAsk } from "../src/validate.js";
+import { TINY_JPEG_BASE64, TINY_PNG_BASE64 } from "./pictures.js";
 
 const valid = {
   deviceId: "margaret-phone",
@@ -13,23 +13,22 @@ describe("validateAsk", () => {
   it("accepts a device and a question", () => {
     expect(validateAsk(valid)).toEqual({
       ok: true,
-      value: valid,
+      value: { ...valid, history: [] },
     });
   });
 
-  it("trims the question and keeps an optional attest string", () => {
+  it("trims the question", () => {
     expect(
       validateAsk({
         deviceId: "margaret-phone",
         question: "  Hello  ",
-        attestToken: "placeholder",
       }),
     ).toEqual({
       ok: true,
       value: {
         deviceId: "margaret-phone",
         question: "Hello",
-        attestToken: "placeholder",
+        history: [],
       },
     });
   });
@@ -49,14 +48,15 @@ describe("validateAsk", () => {
     expect(
       validateAsk({
         deviceId: "margaret-phone",
-        image: { mimeType: "image/jpeg", data: TINY_JPEG_BASE64 },
+        photo: { mimeType: "image/jpeg", base64: TINY_JPEG_BASE64 },
       }),
     ).toEqual({
       ok: true,
       value: {
         deviceId: "margaret-phone",
         question: "",
-        image: { mimeType: "image/jpeg", data: TINY_JPEG_BASE64 },
+        history: [],
+        photo: { mimeType: "image/jpeg", base64: TINY_JPEG_BASE64 },
       },
     });
   });
@@ -66,14 +66,15 @@ describe("validateAsk", () => {
       validateAsk({
         deviceId: "margaret-phone",
         question: "  Is this bill real?  ",
-        image: { mimeType: "IMAGE/JPEG", data: TINY_JPEG_BASE64 },
+        photo: { mimeType: "IMAGE/JPEG", base64: TINY_JPEG_BASE64 },
       }),
     ).toEqual({
       ok: true,
       value: {
         deviceId: "margaret-phone",
         question: "Is this bill real?",
-        image: { mimeType: "image/jpeg", data: TINY_JPEG_BASE64 },
+        history: [],
+        photo: { mimeType: "image/jpeg", base64: TINY_JPEG_BASE64 },
       },
     });
   });
@@ -82,9 +83,30 @@ describe("validateAsk", () => {
     const result = validateAsk({
       deviceId: "margaret-phone",
       question: "",
-      image: { mimeType: "image/png", data: TINY_PNG_BASE64 },
+      photo: { mimeType: "image/png", base64: TINY_PNG_BASE64 },
     });
     expect(result.ok).toBe(true);
+  });
+
+  it("accepts recent turns and maps Quinn to assistant", () => {
+    expect(
+      validateAsk({
+        ...valid,
+        history: [
+          { role: "user", text: "  Hello  " },
+          { role: "quinn", text: "Hello. How can I help?" },
+        ],
+      }),
+    ).toEqual({
+      ok: true,
+      value: {
+        ...valid,
+        history: [
+          { role: "user", text: "Hello" },
+          { role: "assistant", text: "Hello. How can I help?" },
+        ],
+      },
+    });
   });
 
   it("rejects a question that is too long", () => {
@@ -108,38 +130,31 @@ describe("validateAsk", () => {
     expect(validateAsk(null)).toEqual({ ok: false, error: "invalid_json" });
   });
 
-  it("rejects an attest value that is not a string", () => {
-    expect(validateAsk({ ...valid, attestToken: 12 })).toEqual({
-      ok: false,
-      error: "bad_attest",
-    });
-  });
-
   it("rejects a picture that is not a JPEG or PNG", () => {
     expect(
       validateAsk({
         deviceId: "margaret-phone",
-        image: { mimeType: "image/gif", data: TINY_JPEG_BASE64 },
+        photo: { mimeType: "image/gif", base64: TINY_JPEG_BASE64 },
       }),
-    ).toEqual({ ok: false, error: "unsupported_image" });
+    ).toEqual({ ok: false, error: "unsupported_photo" });
   });
 
   it("rejects a picture whose bytes do not match the stated type", () => {
     expect(
       validateAsk({
         deviceId: "margaret-phone",
-        image: { mimeType: "image/png", data: TINY_JPEG_BASE64 },
+        photo: { mimeType: "image/png", base64: TINY_JPEG_BASE64 },
       }),
-    ).toEqual({ ok: false, error: "bad_image" });
+    ).toEqual({ ok: false, error: "bad_photo" });
   });
 
   it("rejects a picture that is not valid base64", () => {
     expect(
       validateAsk({
         deviceId: "margaret-phone",
-        image: { mimeType: "image/jpeg", data: "not-base64" },
+        photo: { mimeType: "image/jpeg", base64: "not-base64" },
       }),
-    ).toEqual({ ok: false, error: "bad_image" });
+    ).toEqual({ ok: false, error: "bad_photo" });
   });
 
   it("rejects a picture that is too large", () => {
@@ -147,9 +162,9 @@ describe("validateAsk", () => {
     expect(
       validateAsk({
         deviceId: "margaret-phone",
-        image: { mimeType: "image/jpeg", data: huge },
+        photo: { mimeType: "image/jpeg", base64: huge },
       }),
-    ).toEqual({ ok: false, error: "image_too_large" });
+    ).toEqual({ ok: false, error: "photo_too_large" });
   });
 });
 

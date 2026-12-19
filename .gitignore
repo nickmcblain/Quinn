@@ -1,7 +1,9 @@
 node_modules/
 .DS_Store
 .dev.vars
+.env
 .wrangler/
+apps/api/dist/
 apps/ios/Quinn.xcodeproj/
 apps/ios/DerivedData/
 apps/ios/.build/
