@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, spyOn } from "bun:test";
 import { handleAsk } from "../src/ask.js";
 import { handleRequest } from "../src/app.js";
 import { USER_MESSAGES } from "../src/messages.js";
@@ -65,7 +65,7 @@ describe("POST /ask", () => {
       remaining: DAILY_QUERY_CAP - 1,
     });
     expect(store.saved.get(usageKey("phone-1", "2026-12-17"))?.value).toBe("1");
-    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl.mock.calls[0]?.[0]).toBe(OPENROUTER_URL);
     expect(JSON.stringify(sentBody(fetchImpl))).toContain(question);
     const stored = JSON.stringify([...store.saved]);
@@ -281,10 +281,10 @@ describe("POST /ask", () => {
   it("does not write the question, photo, or key to the console", async () => {
     const store = memoryUsageStore();
     const secret = "pension-reference-should-not-be-logged";
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const log = spyOn(console, "log").mockImplementation(() => {});
+    const info = spyOn(console, "info").mockImplementation(() => {});
+    const error = spyOn(console, "error").mockImplementation(() => {});
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
     try {
       await ask(store, {
         deviceId: "phone-1",

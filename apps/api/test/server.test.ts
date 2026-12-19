@@ -1,52 +1,51 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-import { createServer } from "node:http";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "bun:test";
 import { memoryUsageStore } from "../src/quota.js";
-import { createQuinnServer, listenPort } from "../src/server.js";
+import { createQuinnHandler, listenPort, startQuinnServer } from "../src/server.js";
 import { openRouterOk, TEST_ANSWER, TEST_API_KEY } from "./openrouter.js";
 
-const servers: Array<ReturnType<typeof createServer>> = [];
+const servers: Array<ReturnType<typeof startQuinnServer>> = [];
 
-afterEach(async () => {
-  await Promise.all(
-    servers.splice(0).map(
-      (server) =>
-        new Promise<void>((resolve, reject) => {
-          server.close((error) => (error ? reject(error) : resolve()));
-        }),
-    ),
-  );
+afterEach(() => {
+  for (const server of servers.splice(0)) {
+    server.stop(true);
+  }
 });
 
-async function listen(): Promise<string> {
-  const server = createQuinnServer({
+function testDeps() {
+  return {
     store: memoryUsageStore(),
     openRouter: {
       apiKey: TEST_API_KEY,
       model: "google/gemini-2.5-flash",
       fetchImpl: openRouterOk(),
     },
-  });
-  servers.push(server);
-  await new Promise<void>((resolve) => {
-    server.listen(0, "127.0.0.1", () => resolve());
-  });
-  const address = server.address();
-  if (address === null || typeof address === "string") {
-    throw new Error("Server did not bind a port.");
-  }
-  return `http://127.0.0.1:${address.port}`;
+  };
 }
 
-describe("Node server", () => {
+describe("Bun server", () => {
   it("defaults to port 8787", () => {
     expect(listenPort({})).toBe(8787);
     expect(listenPort({ PORT: "3000" })).toBe(3000);
   });
 
+  it("answers /health through the fetch handler", async () => {
+    const fetchHandler = createQuinnHandler(testDeps());
+    const response = await fetchHandler(new Request("http://quinn.example/health"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+  });
+
   it("serves /health and /ask over HTTP", async () => {
-    const base = await listen();
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch: createQuinnHandler(testDeps()),
+    });
+    servers.push(server);
+    const base = `http://127.0.0.1:${server.port}`;
+
     const health = await fetch(`${base}/health`);
     expect(health.status).toBe(200);
     expect(await health.json()).toEqual({ ok: true });

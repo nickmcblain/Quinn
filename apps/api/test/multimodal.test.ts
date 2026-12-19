@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { buildOpenRouterRequest, questionForAsk } from "../src/multimodal.js";
 import { PHOTO_ONLY_QUESTION, SYSTEM_INSTRUCTION } from "../src/prompt.js";
 import { TINY_JPEG_BASE64 } from "./pictures.js";

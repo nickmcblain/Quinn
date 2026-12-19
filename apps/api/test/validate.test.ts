@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { MAX_IMAGE_BYTES, MAX_QUESTION_CHARS, validateAsk } from "../src/validate.js";
 import { TINY_JPEG_BASE64, TINY_PNG_BASE64 } from "./pictures.js";
 

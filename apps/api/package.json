@@ -2,18 +2,14 @@
   "name": "@quinn/api",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=22"
-  },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/server.js",
-    "test": "vitest run",
+    "dev": "bun run --watch src/server.ts",
+    "start": "bun run src/server.ts",
+    "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@types/node": "^22.19.2",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "@types/bun": "^1.5.0",
+    "typescript": "^7.0.2"
   }
 }
