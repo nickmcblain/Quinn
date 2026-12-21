@@ -26,7 +26,7 @@ targets:
       INFOPLIST_KEY_NSMicrophoneUsageDescription: Quinn uses the microphone so you can speak your question instead of typing.
       INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Quinn turns your speech into your question so you can ask without typing.
       INFOPLIST_KEY_NSPhotoLibraryUsageDescription: Quinn can use a photo from your library so you can show a letter, bill, or screen.
-      INFOPLIST_KEY_QUINN_API_BASE_URL: https://quinn-api-production.up.railway.app
+      INFOPLIST_KEY_QUINN_API_BASE_URL: https://quinn-api-production-b1b921a2.up.railway.app
       INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
       INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

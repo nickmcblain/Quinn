@@ -5,7 +5,7 @@ import Foundation
 import FoundationNetworking
 #endif
 
-let quinnAPIFallbackBaseURL = "https://quinn-api-production.up.railway.app"
+let quinnAPIFallbackBaseURL = "https://quinn-api-production-b1b921a2.up.railway.app"
 let quinnDeviceIdKey = "quinnDeviceId"
 let quinnAskTimeout: TimeInterval = 45
 
@@ -52,7 +52,7 @@ func quinnAPIBaseURL(bundle: Bundle = .main) -> URL {
     if let url = URL(string: raw) {
         return url
     }
-    return URL(string: "https://quinn-api-production.up.railway.app")!
+    return URL(string: "https://quinn-api-production-b1b921a2.up.railway.app")!
 }
 
 func quinnDeviceId(defaults: UserDefaults = .standard) -> String {

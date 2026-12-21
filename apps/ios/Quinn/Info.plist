@@ -16,6 +16,6 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Quinn can use a photo from your library so you can show a letter, bill, or screen.</string>
 	<key>QUINN_API_BASE_URL</key>
-	<string>https://quinn-api-production.up.railway.app</string>
+	<string>https://quinn-api-production-b1b921a2.up.railway.app</string>
 </dict>
 </plist>
