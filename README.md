@@ -6,7 +6,7 @@ There is no sign-in. The phone asks questions, including photos, and Quinn answe
 
 ## What is here
 
-- `apps/ios` — SwiftUI app for iOS 26. Speak turns speech into the question, Camera can take or choose a photo, replies can be read aloud in British English, and Settings has Theme and Text Size. Past conversations stay on the phone. The app sends each question to the Quinn service.
+- `apps/ios` — SwiftUI app for iOS 26. Speak turns speech into the question, Camera can take or choose a photo, replies can be read aloud in British English, and Settings has Style, Theme, and Text Size. Clear Print is the default look. Past conversations stay on the phone. The app sends each question to the Quinn service.
 - `apps/api` — Bun server for Railway. `GET /health` reports that the service is up. `POST /ask` checks the question or photo, counts it against 35 a day for each device, and asks OpenRouter for the answer.
 - `packages/design-tokens` — the colours and sizes, and the script that writes the Swift constants.
 - `packages/prompts` — wording for a later scam page. Forward suspicious texts to 7726. Call 159 for your bank.

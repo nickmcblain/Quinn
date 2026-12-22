@@ -31,6 +31,7 @@ struct HomeView: View {
     @State private var reader = ReadAloud()
     @AppStorage(themeStorageKey) private var themeRaw = AppTheme.system.rawValue
     @AppStorage(textSizeStorageKey) private var textSizeRaw = TextSizeChoice.standard.rawValue
+    @AppStorage(uiStyleStorageKey) private var uiStyleRaw = QuinnStyle.fallback.rawValue
 
     init() {
         let seededNow = launchFlag("-SeedHistory")
@@ -41,7 +42,7 @@ struct HomeView: View {
         _showSettings = State(initialValue: launchFlag("-OpenSettings") || launchFlag("-DemoTheme"))
     }
 
-    private var theme: AppTheme {
+    private var appearance: AppTheme {
         AppTheme(rawValue: themeRaw) ?? .system
     }
 
@@ -49,11 +50,15 @@ struct HomeView: View {
         TextSizeChoice(rawValue: textSizeRaw) ?? .standard
     }
 
+    private var uiStyle: QuinnStyle {
+        QuinnStyle.resolved(uiStyleRaw)
+    }
+
     var body: some View {
-        let colors = palette(for: scheme)
+        let look = QuinnTheme.make(style: uiStyle, scheme: scheme)
         ZStack {
             HomeScreen(
-                colors: colors,
+                look: look,
                 messages: activeConversation(in: log)?.messages ?? [],
                 draft: $draft,
                 attachedPhoto: attachedPhoto,
@@ -75,7 +80,7 @@ struct HomeView: View {
 
             if sidebarOpen {
                 Sidebar(
-                    colors: colors,
+                    look: look,
                     conversations: newestFirst(log.conversations),
                     reduceTransparency: reduceTransparency,
                     onClose: { sidebarOpen = false },
@@ -101,8 +106,8 @@ struct HomeView: View {
             }
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.36), value: sidebarOpen)
-        .preferredColorScheme(theme.scheme)
-        .tint(colors.text)
+        .preferredColorScheme(appearance.scheme)
+        .tint(look.ink)
         .dynamicTypeSize(textSize.dynamicType)
         .sheet(isPresented: $showSettings) {
             SettingsView()
@@ -365,7 +370,7 @@ struct HomeView: View {
 }
 
 struct HomeScreen: View {
-    let colors: QuinnPalette
+    let look: QuinnTheme
     let messages: [ChatLine]
     @Binding var draft: String
     let attachedPhoto: Data?
@@ -385,8 +390,6 @@ struct HomeScreen: View {
     @ScaledMetric(relativeTo: .title) private var greetingScale: CGFloat = 1
     @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
 
-    private var greetingSize: CGFloat { greetingScale * 22 }
-    private var bodySize: CGFloat { bodyScale * QuinnTokens.bodyPt }
     private var composerHeight: CGFloat {
         max(CGFloat(QuinnTokens.composerHeightPt), bodyScale * CGFloat(QuinnTokens.composerHeightPt))
     }
@@ -399,7 +402,7 @@ struct HomeScreen: View {
 
     var body: some View {
         ZStack {
-            colors.background.ignoresSafeArea()
+            look.background.ignoresSafeArea()
             VStack(spacing: 0) {
                 if messages.isEmpty {
                     welcome
@@ -416,9 +419,8 @@ struct HomeScreen: View {
         .overlay(alignment: .topLeading) {
             GlassCircleButton(
                 label: "Menu",
+                look: look,
                 reduceTransparency: reduceTransparency,
-                solid: colors.chromeSolid,
-                foreground: colors.text,
                 action: onMenu
             ) {
                 TwoLineMark()
@@ -433,8 +435,8 @@ struct HomeScreen: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             Text(firstOpenGreeting)
-                .font(.system(size: greetingSize, weight: .regular))
-                .foregroundStyle(colors.text)
+                .font(look.greetingFont(scale: greetingScale))
+                .foregroundStyle(look.greetingInk)
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)
                 .frame(maxWidth: .infinity)
@@ -448,7 +450,7 @@ struct HomeScreen: View {
     private var transcript: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: 16) {
                     ForEach(messages) { line in
                         message(line)
                             .id(line.id)
@@ -476,11 +478,13 @@ struct HomeScreen: View {
     }
 
     private var thinkingRow: some View {
-        Text("Thinking...")
-            .font(.system(size: bodySize, weight: .medium))
-            .foregroundStyle(colors.text)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .accessibilityLabel("Thinking")
+        replyChrome(
+            Text("Thinking...")
+                .font(look.bodyFont(scale: bodyScale, weight: .medium))
+                .foregroundStyle(look.replyInk)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        )
+        .accessibilityLabel("Thinking")
     }
 
     private func scrollToLatest(_ proxy: ScrollViewProxy) {
@@ -500,21 +504,13 @@ struct HomeScreen: View {
                     .resizable()
                     .scaledToFill()
                     .frame(width: 132, height: 132)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: look.userBubbleRadius, style: .continuous))
                     .accessibilityLabel("Photo you sent")
             }
-            Text(line.text)
-                .font(.system(size: bodySize))
-                .foregroundStyle(colors.text)
-                .padding(.horizontal, line.fromQuinn ? 0 : 14)
-                .padding(.vertical, line.fromQuinn ? 2 : 10)
-                .background {
-                    if !line.fromQuinn {
-                        Capsule().fill(colors.pillSolid)
-                    }
-                }
             if line.fromQuinn {
-                listenButton(for: line)
+                quinnReply(line)
+            } else {
+                userBubble(line)
             }
         }
         .frame(maxWidth: .infinity, alignment: line.fromQuinn ? .leading : .trailing)
@@ -522,17 +518,73 @@ struct HomeScreen: View {
         .accessibilityLabel(line.fromQuinn ? "Quinn. \(line.text)" : "You. \(line.text)")
     }
 
+    private func userBubble(_ line: ChatLine) -> some View {
+        Text(line.text)
+            .font(look.bodyFont(scale: bodyScale))
+            .foregroundStyle(look.userBubbleInk)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .modifier(UserBubbleChrome(look: look, reduceTransparency: reduceTransparency))
+            .frame(maxWidth: 320, alignment: .trailing)
+    }
+
+    private func quinnReply(_ line: ChatLine) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            replyChrome(
+                Text(line.text)
+                    .font(look.bodyFont(scale: bodyScale))
+                    .foregroundStyle(look.replyInk)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            )
+            listenButton(for: line)
+                .padding(.leading, look.replyAccent == nil ? 0 : look.replyAccentWidth + 12)
+        }
+        .frame(maxWidth: 340, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func replyChrome<Content: View>(_ content: Content) -> some View {
+        if let accent = look.replyAccent {
+            content
+                .padding(.leading, look.replyAccentWidth + 12)
+                .overlay(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                        .fill(accent)
+                        .frame(width: look.replyAccentWidth)
+                }
+        } else if look.replyUsesCard {
+            content
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .modifier(QuinnCardChrome(theme: look, reduceTransparency: reduceTransparency))
+        } else {
+            content
+        }
+    }
+
     private func listenButton(for line: ChatLine) -> some View {
         let speaking = speakingLineId == line.id
         return Button {
             onListen(line)
         } label: {
-            Text(speaking ? "Stop" : "Listen")
-                .font(.system(size: bodySize, weight: .semibold))
-                .foregroundStyle(colors.text)
-                .padding(.horizontal, 4)
-                .frame(minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
+            HStack(spacing: 8) {
+                Image(systemName: speaking ? "stop.fill" : "speaker.wave.2.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                Text(speaking ? "Stop" : "Listen")
+                    .font(look.controlFont(scale: bodyScale, weight: .semibold))
+            }
+            .foregroundStyle(look.ink)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .modifier(
+                QuinnCapsuleChrome(
+                    theme: look,
+                    reduceTransparency: reduceTransparency,
+                    fill: look.listenFill,
+                    stroke: look.listenStroke,
+                    strokeWidth: look.controlStrokeWidth
+                )
+            )
         }
         .buttonStyle(.plain)
         .accessibilityLabel(speaking ? "Stop reading aloud" : "Listen to this reply")
@@ -540,16 +592,16 @@ struct HomeScreen: View {
 
     private var composer: some View {
         Group {
-            if reduceTransparency {
-                composerStack
-            } else {
+            if look.usesGlass && !reduceTransparency {
                 GlassEffectContainer(spacing: 8) {
                     composerStack
                 }
+            } else {
+                composerStack
             }
         }
         .padding(.horizontal, CGFloat(QuinnTokens.marginPt))
-        .padding(.bottom, 4)
+        .padding(.bottom, look.chrome == .keycap ? 8 : 4)
     }
 
     private var composerStack: some View {
@@ -562,7 +614,15 @@ struct HomeScreen: View {
                 photoPreview(image)
             }
             composerBar
-                .modifier(FieldChrome(reduceTransparency: reduceTransparency, colors: colors))
+                .modifier(
+                    QuinnCapsuleChrome(
+                        theme: look,
+                        reduceTransparency: reduceTransparency,
+                        fill: look.composerFill,
+                        stroke: look.composerStroke,
+                        strokeWidth: look.composerStrokeWidth
+                    )
+                )
         }
     }
 
@@ -578,16 +638,26 @@ struct HomeScreen: View {
             Button(action: onRemovePhoto) {
                 Image(systemName: "xmark")
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(colors.text)
+                    .foregroundStyle(look.ink)
                     .frame(width: 44, height: 44)
-                    .background(colors.chromeSolid, in: Circle())
+                    .modifier(QuinnCircleChrome(theme: look, reduceTransparency: reduceTransparency))
                     .frame(width: 72, height: 72)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Remove photo")
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .modifier(
+            QuinnCapsuleChrome(
+                theme: look,
+                reduceTransparency: reduceTransparency,
+                fill: look.controlFill,
+                stroke: look.controlStroke,
+                strokeWidth: look.controlStrokeWidth
+            )
+        )
     }
 
     private var composerBar: some View {
@@ -604,7 +674,15 @@ struct HomeScreen: View {
     private var cameraChip: some View {
         Button(action: onCamera) {
             chipLabel(icon: "camera", title: "Camera")
-                .modifier(ChipChrome(reduceTransparency: reduceTransparency, colors: colors))
+                .modifier(
+                    QuinnCapsuleChrome(
+                        theme: look,
+                        reduceTransparency: reduceTransparency,
+                        fill: look.controlFill,
+                        stroke: look.controlStroke,
+                        strokeWidth: look.controlStrokeWidth
+                    )
+                )
         }
         .buttonStyle(.plain)
         .padding(.top, 16)
@@ -615,7 +693,15 @@ struct HomeScreen: View {
     private var speakChip: some View {
         Button(action: onSpeak) {
             chipLabel(icon: listening ? "mic.fill" : "mic", title: listening ? "Stop" : "Speak")
-                .modifier(ChipChrome(reduceTransparency: reduceTransparency, colors: colors))
+                .modifier(
+                    QuinnCapsuleChrome(
+                        theme: look,
+                        reduceTransparency: reduceTransparency,
+                        fill: look.controlFill,
+                        stroke: look.controlStroke,
+                        strokeWidth: look.controlStrokeWidth
+                    )
+                )
         }
         .buttonStyle(.plain)
         .padding(.top, 16)
@@ -630,9 +716,9 @@ struct HomeScreen: View {
             Image(systemName: icon)
                 .font(.system(size: 18, weight: .semibold))
             Text(title)
-                .font(.system(size: bodySize, weight: .medium))
+                .font(look.controlFont(scale: bodyScale, weight: .medium))
         }
-        .foregroundStyle(colors.text)
+        .foregroundStyle(look.ink)
         .frame(maxWidth: .infinity)
         .frame(minHeight: 56)
     }
@@ -641,11 +727,11 @@ struct HomeScreen: View {
         TextField(
             "",
             text: $draft,
-            prompt: Text(listening ? "Listening…" : "Ask Quinn").foregroundColor(colors.secondaryText)
+            prompt: Text(listening ? "Listening…" : "Ask Quinn").foregroundColor(look.placeholderInk)
         )
-        .font(.system(size: bodySize))
-        .foregroundStyle(colors.text)
-        .tint(colors.text)
+        .font(look.controlFont(scale: bodyScale, weight: look.bodyWeight))
+        .foregroundStyle(look.ink)
+        .tint(look.ink)
         .textFieldStyle(.plain)
         .submitLabel(.send)
         .lineLimit(1)
@@ -662,9 +748,9 @@ struct HomeScreen: View {
         } label: {
             Image(systemName: "arrow.up")
                 .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(canSend ? colors.onChat : colors.sendArrowDisabled)
+                .foregroundStyle(canSend ? look.sendArrow : look.sendArrowDisabled)
                 .frame(width: 52, height: 52)
-                .background(canSend ? colors.chat : colors.sendFillDisabled, in: Circle())
+                .background(canSend ? look.sendFill : look.sendFillDisabled, in: Circle())
                 .padding(10)
                 .contentShape(Rectangle())
                 .padding(-10)
@@ -676,8 +762,26 @@ struct HomeScreen: View {
     }
 }
 
+struct UserBubbleChrome: ViewModifier {
+    var look: QuinnTheme
+    var reduceTransparency: Bool
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: look.userBubbleRadius, style: .continuous)
+        if look.usesGlass && !reduceTransparency {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            content
+                .background(look.userBubbleFill, in: shape)
+                .overlay {
+                    shape.strokeBorder(look.userBubbleStroke, lineWidth: look.userBubbleStrokeWidth)
+                }
+        }
+    }
+}
+
 struct Sidebar: View {
-    let colors: QuinnPalette
+    let look: QuinnTheme
     let conversations: [Conversation]
     let reduceTransparency: Bool
     let onClose: () -> Void
@@ -691,16 +795,15 @@ struct Sidebar: View {
 
     private var titleSize: CGFloat { titleScale * QuinnTokens.titlePt }
     private var sectionSize: CGFloat { sectionScale * QuinnTokens.sectionPt }
-    private var bodySize: CGFloat { bodyScale * QuinnTokens.bodyPt }
-    private var rowPitch: CGFloat { max(bodySize + 18, bodyScale * QuinnTokens.rowPitchPt) }
+    private var rowPitch: CGFloat { max(look.bodyPointSize * bodyScale + 18, bodyScale * QuinnTokens.rowPitchPt) }
 
     var body: some View {
         ZStack {
-            colors.background.ignoresSafeArea()
+            look.background.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 0) {
                 Text("Quinn")
-                    .font(.system(size: titleSize, weight: .medium))
-                    .foregroundStyle(colors.text)
+                    .font(.system(size: titleSize, weight: .medium, design: look.greetingDesign))
+                    .foregroundStyle(look.ink)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .padding(.leading, 22)
                     .padding(.trailing, 84)
@@ -708,8 +811,8 @@ struct Sidebar: View {
                     .accessibilityAddTraits(.isHeader)
 
                 Text("Recent")
-                    .font(.system(size: sectionSize, weight: .medium))
-                    .foregroundStyle(colors.mutedText)
+                    .font(.system(size: sectionSize, weight: .medium, design: look.controlDesign))
+                    .foregroundStyle(look.mutedInk)
                     .padding(.leading, 22)
                     .padding(.top, 26)
                     .padding(.bottom, 6)
@@ -719,8 +822,8 @@ struct Sidebar: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         if conversations.isEmpty {
                             Text("No past conversations")
-                                .font(.system(size: bodySize))
-                                .foregroundStyle(colors.mutedText)
+                                .font(look.bodyFont(scale: bodyScale))
+                                .foregroundStyle(look.mutedInk)
                                 .frame(maxWidth: .infinity, minHeight: rowPitch, alignment: .leading)
                                 .padding(.horizontal, 22)
                         }
@@ -729,8 +832,8 @@ struct Sidebar: View {
                                 onOpen(conversation.id)
                             } label: {
                                 Text(conversation.title)
-                                    .font(.system(size: bodySize))
-                                    .foregroundStyle(colors.text)
+                                    .font(look.bodyFont(scale: bodyScale))
+                                    .foregroundStyle(look.ink)
                                     .lineLimit(1)
                                     .frame(maxWidth: .infinity, minHeight: rowPitch, alignment: .leading)
                                     .padding(.horizontal, 22)
@@ -749,9 +852,8 @@ struct Sidebar: View {
         .overlay(alignment: .topTrailing) {
             GlassCircleButton(
                 label: "Close",
+                look: look,
                 reduceTransparency: reduceTransparency,
-                solid: colors.chromeSolid,
-                foreground: colors.text,
                 leadingHit: true,
                 action: onClose
             ) {
@@ -765,9 +867,8 @@ struct Sidebar: View {
         .overlay(alignment: .bottomLeading) {
             GlassCircleButton(
                 label: "Settings",
+                look: look,
                 reduceTransparency: reduceTransparency,
-                solid: colors.chromeSolid,
-                foreground: colors.text,
                 hitUp: true,
                 action: onSettings
             ) {
@@ -780,10 +881,8 @@ struct Sidebar: View {
         }
         .overlay(alignment: .bottomTrailing) {
             ChatPillButton(
+                look: look,
                 reduceTransparency: reduceTransparency,
-                tint: colors.chat,
-                solid: colors.chat,
-                foreground: colors.onChat,
                 action: onNew
             )
             .fixedSize()
@@ -796,9 +895,8 @@ struct Sidebar: View {
 
 struct GlassCircleButton<Icon: View>: View {
     var label: String
+    var look: QuinnTheme
     var reduceTransparency: Bool
-    var solid: Color
-    var foreground: Color
     var leadingHit: Bool = false
     var hitUp: Bool = false
     var action: () -> Void
@@ -824,30 +922,28 @@ struct GlassCircleButton<Icon: View>: View {
 
     @ViewBuilder
     private var face: some View {
-        if reduceTransparency {
-            icon()
-                .foregroundStyle(foreground)
-                .frame(width: visual, height: visual)
-                .background(solid, in: Circle())
-        } else {
+        if look.usesGlass && !reduceTransparency {
             Button(action: action) {
                 icon()
-                    .foregroundStyle(foreground)
+                    .foregroundStyle(look.ink)
                     .frame(width: visual - 10, height: visual - 10)
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
             .controlSize(.small)
             .fixedSize()
+        } else {
+            icon()
+                .foregroundStyle(look.ink)
+                .frame(width: visual, height: visual)
+                .modifier(QuinnCircleChrome(theme: look, reduceTransparency: reduceTransparency))
         }
     }
 }
 
 struct ChatPillButton: View {
+    var look: QuinnTheme
     var reduceTransparency: Bool
-    var tint: Color
-    var solid: Color
-    var foreground: Color
     var action: () -> Void
 
     @ScaledMetric(relativeTo: .body) private var textSize: CGFloat = 17
@@ -870,25 +966,30 @@ struct ChatPillButton: View {
             Image(systemName: "square.and.pencil")
                 .font(.system(size: textSize, weight: .medium))
             Text("Chat")
-                .font(.system(size: textSize, weight: .semibold))
+                .font(.system(size: textSize, weight: .semibold, design: look.controlDesign))
         }
-        .foregroundStyle(foreground)
+        .foregroundStyle(look.sendArrow)
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
     }
 
     @ViewBuilder
     private var face: some View {
-        if reduceTransparency {
-            label.background(solid, in: Capsule())
-        } else {
+        if look.usesGlass && !reduceTransparency {
             Button(action: action) {
                 label
             }
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.capsule)
             .controlSize(.small)
-            .tint(tint)
+            .tint(look.sendFill)
+        } else {
+            label
+                .background(look.sendFill, in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(look.sendFill, lineWidth: look.controlStrokeWidth)
+                }
+                .modifier(QuinnSurfaceLift(theme: look, shape: .capsule))
         }
     }
 }
@@ -904,198 +1005,6 @@ struct TwoLineMark: View {
             Capsule().frame(width: lineWidth, height: lineWeight)
         }
         .accessibilityHidden(true)
-    }
-}
-
-struct FieldChrome: ViewModifier {
-    var reduceTransparency: Bool
-    var colors: QuinnPalette
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if reduceTransparency {
-            content
-                .background(colors.pillSolid, in: Capsule())
-                .overlay {
-                    Capsule().strokeBorder(colors.stroke, lineWidth: 1)
-                }
-        } else {
-            content.glassEffect(.regular.interactive(), in: .capsule)
-        }
-    }
-}
-
-struct ChipChrome: ViewModifier {
-    var reduceTransparency: Bool
-    var colors: QuinnPalette
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if reduceTransparency {
-            content
-                .background(colors.chromeSolid, in: Capsule())
-                .overlay {
-                    Capsule().strokeBorder(colors.stroke, lineWidth: 1)
-                }
-        } else {
-            content.glassEffect(.regular.interactive(), in: .capsule)
-        }
-    }
-}
-
-let themeStorageKey = "theme"
-let textSizeStorageKey = "textSize"
-
-enum AppTheme: String {
-    case light
-    case dark
-    case system
-
-    var title: String {
-        switch self {
-        case .light: "Light"
-        case .dark: "Dark"
-        case .system: "System"
-        }
-    }
-
-    var scheme: ColorScheme? {
-        switch self {
-        case .light: .light
-        case .dark: .dark
-        case .system: nil
-        }
-    }
-
-    static let choices: [AppTheme] = [.light, .dark, .system]
-}
-
-enum TextSizeChoice: String {
-    case standard
-    case large
-    case extraLarge
-
-    var title: String {
-        switch self {
-        case .standard: "Standard"
-        case .large: "Large"
-        case .extraLarge: "Extra Large"
-        }
-    }
-
-    var dynamicType: DynamicTypeSize {
-        switch self {
-        case .standard: .large
-        case .large: .xxLarge
-        case .extraLarge: .accessibility1
-        }
-    }
-
-    static let choices: [TextSizeChoice] = [.standard, .large, .extraLarge]
-}
-
-struct SettingsView: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
-    @AppStorage(themeStorageKey) private var themeRaw = AppTheme.system.rawValue
-    @AppStorage(textSizeStorageKey) private var textSizeRaw = TextSizeChoice.standard.rawValue
-
-    @ScaledMetric(relativeTo: .footnote) private var sectionScale: CGFloat = 1
-    @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
-
-    private var chosen: AppTheme {
-        AppTheme(rawValue: themeRaw) ?? .system
-    }
-
-    private var textSize: TextSizeChoice {
-        TextSizeChoice(rawValue: textSizeRaw) ?? .standard
-    }
-
-    private var sectionSize: CGFloat { sectionScale * 13 }
-    private var bodySize: CGFloat { bodyScale * 17 }
-
-    var body: some View {
-        let colors = palette(for: chosen.scheme ?? scheme)
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    settingsHeader("Theme", colors: colors)
-                    ForEach(AppTheme.choices, id: \.rawValue) { choice in
-                        settingsRow(
-                            title: choice.title,
-                            selected: themeRaw == choice.rawValue,
-                            colors: colors
-                        ) {
-                            themeRaw = choice.rawValue
-                        }
-                    }
-
-                    settingsHeader("Text Size", colors: colors)
-                        .padding(.top, 18)
-                    ForEach(TextSizeChoice.choices, id: \.rawValue) { choice in
-                        settingsRow(
-                            title: choice.title,
-                            selected: textSizeRaw == choice.rawValue,
-                            colors: colors
-                        ) {
-                            textSizeRaw = choice.rawValue
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-            .background(colors.background)
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
-        .preferredColorScheme(chosen.scheme)
-        .tint(colors.text)
-        .dynamicTypeSize(textSize.dynamicType)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(colors.background)
-    }
-
-    private func settingsHeader(_ title: String, colors: QuinnPalette) -> some View {
-        Text(title)
-            .font(.system(size: sectionSize, weight: .medium))
-            .foregroundStyle(colors.mutedText)
-            .padding(.horizontal, 22)
-            .padding(.top, 12)
-            .padding(.bottom, 4)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private func settingsRow(
-        title: String,
-        selected: Bool,
-        colors: QuinnPalette,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack {
-                Text(title)
-                    .font(.system(size: bodySize))
-                    .foregroundStyle(colors.text)
-                Spacer(minLength: 12)
-                if selected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: bodySize, weight: .semibold))
-                        .foregroundStyle(colors.text)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-            .padding(.horizontal, 22)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

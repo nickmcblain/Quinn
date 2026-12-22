@@ -18,6 +18,9 @@
 		E00C800418F936D7BA624D61 /* QuinnApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E413043A2EFC42941DEBA25 /* QuinnApp.swift */; };
 		F7A18C2D4B6E9051A3C84D12 /* QuinnAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A91C4E7B2D8056F3C14A9E20 /* QuinnAPIClient.swift */; };
 		EFD65A55E895405DD8B05806 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C791E8C49343A38DA2C7B88 /* Palette.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* QuinnStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* QuinnStyle.swift */; };
+		C3D4E5F60718293A4B5C6D7E /* QuinnTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E5F60718293A4B5C6D7E8F /* QuinnTheme.swift */; };
+		E5F60718293A4B5C6D7E8F90 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60718293A4B5C6D7E8F90A1 /* SettingsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +35,9 @@
 		81A31D7630B70FEC9FDB21DD /* GeneratedTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratedTokens.swift; sourceTree = "<group>"; };
 		845406D9792DF016F0348F6C /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		8C791E8C49343A38DA2C7B88 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		B2C3D4E5F60718293A4B5C6D /* QuinnStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuinnStyle.swift; sourceTree = "<group>"; };
+		D4E5F60718293A4B5C6D7E8F /* QuinnTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuinnTheme.swift; sourceTree = "<group>"; };
+		F60718293A4B5C6D7E8F90A1 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		AF9995435BFA4C00E351DB30 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BFEB10671F0BCBA524E50D06 /* Quinn.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Quinn.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -66,7 +72,10 @@
 				2C3D4E5F60718293A4B5C6D7 /* PhotoPrep.swift */,
 				4E413043A2EFC42941DEBA25 /* QuinnApp.swift */,
 				A91C4E7B2D8056F3C14A9E20 /* QuinnAPIClient.swift */,
+				B2C3D4E5F60718293A4B5C6D /* QuinnStyle.swift */,
+				D4E5F60718293A4B5C6D7E8F /* QuinnTheme.swift */,
 				1B2C3D4E5F60718293A4B5C6 /* ReadAloud.swift */,
+				F60718293A4B5C6D7E8F90A1 /* SettingsView.swift */,
 				0A1B2C3D4E5F60718293A4B5 /* SpeechDictation.swift */,
 			);
 			path = Quinn;
@@ -151,7 +160,10 @@
 				3C4D5E6F708192A3B4C5D6E7 /* PhotoPrep.swift in Sources */,
 				E00C800418F936D7BA624D61 /* QuinnApp.swift in Sources */,
 				F7A18C2D4B6E9051A3C84D12 /* QuinnAPIClient.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* QuinnStyle.swift in Sources */,
+				C3D4E5F60718293A4B5C6D7E /* QuinnTheme.swift in Sources */,
 				2B3C4D5E6F708192A3B4C5D6 /* ReadAloud.swift in Sources */,
+				E5F60718293A4B5C6D7E8F90 /* SettingsView.swift in Sources */,
 				1A2B3C4D5E6F708192A3B4C5 /* SpeechDictation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
